@@ -1,0 +1,41 @@
+# MiSTer-Favoriten (MiSTer Favorites): compose project for a NAS or any Docker host.
+#
+# 1. Copy this file to docker-compose.yml.
+# 2. Copy .env.example to .env and enter your addresses and the MiSTer's Samba password there.
+#    Both copies are git-ignored; .env holds your password.
+# 3. Start it (Synology: Container Manager -> Project -> Create). Details: DEPLOYMENT.md
+#
+# The app has no login. Run it only inside your home network and never forward the port on the router.
+
+services:
+  mister-favoriten:
+    build: .
+    image: mister-favoriten:1            # raise the number after changing the Dockerfile
+    container_name: mister-favoriten
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+      PYTHONDONTWRITEBYTECODE: "1"
+      # Names/addresses under which you open the app. Everything else is rejected (DNS-rebinding protection).
+      MISTER_HOSTS: "${NAS_NAMES:?set NAS_NAMES in .env}"
+      # MiSTer "Remote" service, used by the Start button.
+      MISTER_REMOTE: "http://${MISTER_IP:?set MISTER_IP in .env}:8182/api"
+    ports:
+      - "5055:5055"
+    volumes:
+      # Source code from outside: an update is copying files and restarting the project.
+      - ./:/app:ro
+      # ROM index, covers, genre files and the recycle folder survive every rebuild.
+      - ./data:/data
+      # The MiSTer's SD card (SMB share "sdcard"). The favorites live here.
+      - mister-sd:/mister
+
+volumes:
+  mister-sd:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: "//${MISTER_IP}/sdcard"
+      # Same user and password as when you connect to \\mister\sdcard from a PC.
+      # If mounting fails see "Troubleshooting" in DEPLOYMENT.md (another SMB version than "vers=2.1").
+      o: "addr=${MISTER_IP},username=root,password=${MISTER_PASSWORD:?set MISTER_PASSWORD in .env},iocharset=utf8,uid=0,gid=0,file_mode=0666,dir_mode=0777,rw,vers=2.1"

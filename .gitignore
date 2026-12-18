@@ -1,0 +1,9 @@
+data/
+__pycache__/
+*.pyc
+.claude/
+skill/
+docker-compose.yml
+.env
+*.lnk
+.DS_Store

@@ -1,0 +1,14 @@
+{
+  "name": "MiSTer Favorites",
+  "short_name": "MiSTer",
+  "description": "Create, sort and start favorites on a MiSTer FPGA",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#03040a",
+  "theme_color": "#03040a",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

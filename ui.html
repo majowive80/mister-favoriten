@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#03040a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MiSTer">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>MiSTer-Favoriten</title>
+<link rel="stylesheet" href="/style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || ""; } catch {}</script>
+</head>
+<body>
+<header>
+  <h1 data-en="MiSTer Favorites">MiSTer-Favoriten</h1>
+  <button id="menuBtn" aria-expanded="false" aria-controls="headTools" data-en="Menu">Menü</button>
+  <div class="headtools" id="headTools">
+    <span class="muted grow" id="status" data-en="Loading …">Lade …</span>
+    <select id="theme" title="Farbschema" aria-label="Farbschema" data-en-title="Colour scheme" data-en-label="Colour scheme"></select>
+    <span class="views"><button id="viewList" data-en="List">Liste</button> <button id="viewTiles" data-en="Tiles">Kacheln</button></span>
+    <button id="coversBtn" title="Cover auf diesem Gerät speichern oder als ZIP laden" data-en="Covers" data-en-title="Save covers on this device or download them as ZIP">Cover</button>
+    <button id="scan" title="ROM-Ordner auf dem MiSTer neu einlesen" data-en="Rescan" data-en-title="Read the ROM folders on the MiSTer again">Neu einlesen</button>
+    <button id="settingsBtn" title="Adresse des MiSTer, Sprache, bevorzugte Region, Cover-Vorrat" data-en="Settings" data-en-title="MiSTer address, language, preferred region, cover download">Einstellungen</button>
+  </div>
+</header>
+<div class="job" id="job" hidden>
+  <span class="grow" id="jobText" role="status"></span>
+  <progress id="jobBar" max="1" hidden></progress>
+  <button class="small" id="jobStop" data-en="Cancel">Abbrechen</button>
+</div>
+
+<main>
+  <section>
+    <div class="bar tabs">
+      <button id="tabBrowse" data-en="Browse">Spielbrowser</button>
+      <button id="tabSearch" data-en="Search">Suche</button>
+      <button id="tabBest">Best of</button>
+      <span class="grow"></span>
+      <button id="bestAll" hidden data-en="Select all">Alle auswählen</button>
+    </div>
+    <div class="bar" id="searchBar">
+      <input type="search" id="query" class="grow" placeholder="Spiel suchen …" data-en-placeholder="Search games …" autofocus>
+      <select id="system" aria-label="System"><option value="" data-en="All systems">Alle Systeme</option></select>
+      <select id="genre" aria-label="Genre"><option value="" data-en="All genres">Alle Genres</option></select>
+    </div>
+    <div class="bar" id="bestBar" hidden>
+      <select id="bestSystem" aria-label="System der Best-of-Liste" data-en-label="System of the best-of list"></select>
+      <select id="bestGenre" aria-label="Genre der Best-of-Liste" data-en-label="Genre of the best-of list"><option value="" data-en="All genres">Alle Genres</option></select>
+    </div>
+    <div class="bar" id="browseBar" hidden>
+      <button id="browseBack" title="Zurück zur Systemauswahl" aria-label="Zurück zur Systemauswahl" data-en="‹ Systems" data-en-title="Back to the systems" data-en-label="Back to the systems">‹ Systeme</button>
+      <select id="browseSystem" aria-label="System im Spielbrowser" data-en-label="System in the game browser"></select>
+      <select id="browseGenre" aria-label="Genre im Spielbrowser" data-en-label="Genre in the game browser"><option value="" data-en="All genres">Alle Genres</option></select>
+      <label class="check" title="Auch andere Regionen, Hacks und Betas zeigen" data-en-title="Also show other regions, hacks and betas"><input type="checkbox" id="browseAll"> <span data-en="All versions">Alle Fassungen</span></label>
+      <input type="search" id="browseQuery" placeholder="Im System suchen …" data-en-placeholder="Search this system …">
+    </div>
+    <div class="list" id="results"><div class="empty" data-en="Type a title, the best version comes first.">Titel eingeben, die beste Fassung steht oben.</div></div>
+    <div class="tray" id="tray" hidden>
+      <div class="bar">
+        <h2 data-en="Selection">Auswahl</h2><span class="muted grow" id="count"></span>
+        <button class="small" id="clear" data-en="Clear">Leeren</button>
+      </div>
+      <div class="list" id="selection"></div>
+      <div class="bar">
+        <label class="muted" for="target" data-en="Folder">Ziel</label>
+        <select id="target" class="grow"></select>
+        <button class="primary" id="create" data-en="Create">Anlegen</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="bar">
+      <h2 class="grow" data-en="Favorites">Favoriten</h2>
+      <button id="newfolder" data-en="New folder">Neuer Ordner</button>
+      <button id="rename" disabled data-en="Rename">Umbenennen</button>
+      <button id="shorten" disabled title="Zusätze wie (Europe) oder [!] aus den Titeln entfernen" data-en="Shorten titles" data-en-title="Remove additions like (Europe) or [!] from the titles">Titel kürzen</button>
+      <button id="move" disabled data-en="Move">Verschieben</button>
+      <button id="delete" disabled data-en="Delete">Löschen</button>
+    </div>
+    <div class="list" id="favorites"><div class="empty" data-en="Reading favorites from the MiSTer …">Lese Favoriten vom MiSTer …</div></div>
+  </section>
+</main>
+<nav id="paneNav" aria-label="Bereich" data-en-label="Section">
+  <button id="paneSearch" data-en="Games">Spiele</button>
+  <button id="paneFav"><span data-en="Favorites">Favoriten</span> <span id="favCount"></span></button>
+</nav>
+<div id="message" role="status"></div>
+
+<dialog id="dialog">
+  <h2 id="dialogTitle"></h2>
+  <div class="body" id="dialogBody"></div>
+  <div class="actions">
+    <button id="dialogCancel" data-en="Cancel">Abbrechen</button>
+    <button class="primary" id="dialogOk">OK</button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+// Sprache: der Server setzt <html lang>, jeder Text steht deutsch und englisch an seiner Stelle.
+const EN = document.documentElement.lang === "en";
+const t = (de, en) => EN ? en : de;
+const LOCALE = EN ? "en-GB" : "de-DE";
+const num = n => n.toLocaleString(LOCALE);
+if (EN) {
+  for (const [attribute, target] of [["data-en", "textContent"], ["data-en-title", "title"], ["data-en-placeholder", "placeholder"], ["data-en-label", "ariaLabel"]])
+    for (const node of document.querySelectorAll(`[${attribute}]`)) node[target] = node.getAttribute(attribute);
+  document.title = "MiSTer Favorites";
+}
+// Genres heissen intern deutsch (so auch in den Listen), angezeigt wird die Uebersetzung.
+const GENRE_EN = {"Kampfspiel": "Fighting", "Jump 'n' Run": "Platformer", "Rollenspiel": "RPG", "Rennspiel": "Racing",
+  "Sport": "Sports", "Strategie": "Strategy", "Brett & Karten": "Board & Cards", "Sonstiges": "Other", "Ohne Genre": "No genre"};
+const genreName = genre => EN ? GENRE_EN[genre] || genre : genre;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const selection = new Map();   // rel -> {rel, system, name}
+const checked = new Set();     // markierte Favoriten und Ordner
+let tree = null, systems = {}, replacing = null, searchRun = 0, polling = null;
+const NEW_FOLDER = "+neu";  // Eintrag in der Ziel-Auswahl, kein Ordnername (die beginnen mit "_")
+let lastTarget = "";
+function stored(key) { try { return localStorage.getItem(key) || ""; } catch { return ""; } }
+function store(key, value) { try { localStorage.setItem(key, value); } catch {} }
+const THEMES = [["", "Super Metroid"], ["mario", "Super Mario"], ["neogeo", "Neo Geo"], ["gameboy", "Game Boy"],
+  ["nes", "NES"], ["megadrive", "Mega Drive"], ["neon", "Neon"],
+  ["modern-dunkel", t("Modern Dunkel", "Modern Dark")], ["modern-hell", t("Modern Hell", "Modern Light")], ["modern-glas", t("Modern Glas", "Modern Glass")]];
+$("theme").replaceChildren(...THEMES.map(([id, name]) => new Option(name, id)));
+$("theme").value = THEMES.some(([id]) => id === stored("theme")) ? stored("theme") : "";
+$("theme").onchange = () => { store("theme", $("theme").value); document.documentElement.dataset.theme = $("theme").value; };
+let view = stored("view") === "tiles" ? "tiles" : "list";
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(c => c !== null && c !== undefined));
+  return node;
+}
+
+async function api(path, body) {
+  const options = body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json", "X-Mister-Fav": "1"}, body: JSON.stringify(body)};
+  let response;
+  try { response = await fetch(path, options); }
+  catch { throw new Error(t("Der Server läuft nicht mehr. Bitte neu starten.", "The server is not running any more. Please start it again.")); }
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || response.statusText);
+  return data;
+}
+
+// Erfolgsmeldungen verschwinden von selbst, Fehler bleiben bis zum Klick.
+let fading;
+function say(text, error = false, stay = false) {
+  clearTimeout(fading);
+  $("message").textContent = text;
+  $("message").className = error ? "error" : "";
+  if (text && !error && !stay) fading = setTimeout(() => say(""), 12000);
+}
+$("message").onclick = () => { if (saving) cancelSave = true; say(""); };
+$("message").title = t("Zum Schließen klicken", "Click to close");
+
+function ask(title, content, okLabel = "OK") {
+  $("dialogTitle").textContent = title;
+  $("dialogBody").replaceChildren(...[content].flat());
+  $("dialogOk").textContent = okLabel;
+  $("dialog").returnValue = "";
+  $("dialog").showModal();
+  return new Promise(resolve => $("dialog").addEventListener("close", () => resolve($("dialog").returnValue === "ok"), {once: true}));
+}
+$("dialogOk").onclick = () => $("dialog").close("ok");
+$("dialogCancel").onclick = () => $("dialog").close("");
+
+// ---------------------------------------------------------------- Status
+
+let needsSetup = false;
+// Angebot nach dem ersten Einlesen; der Merker übersteht das Neuladen nach einem Sprachwechsel.
+let firstScan = false;
+try { firstScan = Boolean(sessionStorage.getItem("firstScan")); sessionStorage.removeItem("firstScan"); } catch {}
+
+async function refreshState() {
+  const state = await api("/api/state");
+  needsSetup = state.setup;
+  if (state.scan.running && !state.scanned) firstScan = true;  // nach dem ersten Einlesen die Cover anbieten
+  const total = state.systems.reduce((sum, s) => sum + s.count, 0);
+  const warnings = state.scan.warnings.join("\n");
+  const when = state.scanned && new Date(state.scanned).toLocaleString(LOCALE, {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  $("status").textContent = state.scan.running
+    ? t("Lese ein: ", "Reading: ") + state.scan.progress
+    : state.scanned ? t(`${num(total)} Spiele · Stand ${when}`, `${num(total)} games · as of ${when}`)
+    : state.setup ? t("Noch nicht eingerichtet", "Not set up yet") : t("Noch nicht eingelesen", "Not read yet");
+  $("scan").disabled = state.scan.running;
+  systems = Object.fromEntries(state.systems.map(s => [s.id, s]));
+  $("browseSystem").replaceChildren(...state.systems.filter(s => s.count).map(s => new Option(s.label, s.id)));
+  scanned = state.scanned;
+  if (shelf && shelf.scanned !== scanned) shelf = null;  // neu eingelesen
+  const current = $("system").value;
+  $("system").replaceChildren(new Option(t("Alle Systeme", "All systems"), ""),
+    ...state.systems.filter(s => s.count).map(s => new Option(`${s.label} (${s.count})`, s.id)));
+  $("system").value = current;
+  const genre = $("genre").value;
+  $("genre").replaceChildren(new Option(t("Alle Genres", "All genres"), ""), ...state.genres.map(g => new Option(genreName(g), g)));
+  $("genre").value = genre;
+  const best = $("bestSystem").value || stored("bestSystem");
+  const listed = state.systems.filter(s => s.count && s.bestof);
+  $("bestSystem").replaceChildren(...listed.map(s => new Option(s.label, s.id)));
+  $("bestSystem").value = listed.some(s => s.id === best) ? best : listed[0]?.id || "";
+  if (state.scan.running && !polling) {
+    polling = setTimeout(() => { polling = null; refreshState().catch(e => say(e.message, true)); }, 1500);
+  } else if (!state.scan.running) {
+    if (warnings) say(warnings, true);
+    search();
+    if (firstScan && total) { firstScan = false; offerCovers(); }
+  }
+}
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function followScan() {
+  await refreshState();
+  while ((await api("/api/state")).scan.running) await sleep(2000);
+  await loadFavorites();  // nach dem Einlesen auch den Status der Favoriten neu prüfen
+}
+$("scan").onclick = async () => {
+  try {
+    say("");
+    await api("/api/scan", {});
+    await followScan();
+  } catch (e) { say(e.message, true); }
+};
+
+// ---------------------------------------------------------------- Einrichtung und Einstellungen
+
+async function openSettings() {
+  if ($("dialog").open) return;
+  const current = await api("/api/settings");
+  const first = needsSetup;
+  const address = el("input", {type: "text", value: current.mister, readOnly: current.fixed, spellcheck: false});
+  address.setAttribute("aria-label", t("Adresse des MiSTer", "MiSTer address"));
+  const test = el("button", {type: "button", textContent: t("Verbindung testen", "Test connection")});
+  const result = el("div", {className: "hint"});
+  const region = el("select");
+  region.setAttribute("aria-label", t("Bevorzugte Region", "Preferred region"));
+  region.append(...current.regions.map(([id, label]) => new Option(label, id)));
+  region.value = current.region;
+  if (first) {  // Vorschlag passend zum Browser
+    const [tongue, country] = navigator.language.split("-");
+    region.value = tongue === "de" ? "germany" : tongue === "ja" ? "japan" : country === "US" ? "usa" : "europe";
+  }
+  const language = el("select");
+  language.setAttribute("aria-label", "Sprache / Language");
+  language.append(new Option(t("Automatisch (wie der Browser)", "Automatic (like the browser)"), "auto"),
+    new Option("Deutsch", "de"), new Option("English", "en"));
+  language.value = current.language;
+  test.onclick = async () => {
+    test.disabled = true;
+    result.textContent = t("Teste … das kann bis zu einer Minute dauern.", "Testing … this can take up to a minute.");
+    try {
+      const found = await api("/api/settings/test", {mister: address.value});
+      result.textContent = [
+        found.ok ? t("SD-Karte erreichbar: ", "SD card reachable: ") + found.mister : `${found.mister}\n${found.error}`,
+        found.ok && !found.favorites ? t("Der Ordner _@Favorites fehlt noch und wird angelegt.", "The folder _@Favorites is missing and will be created.") : "",
+        found.remote ? t("MiSTer Remote antwortet, Starten funktioniert.", "MiSTer Remote answers, Start works.")
+          : t("MiSTer Remote antwortet nicht: ohne ihn geht alles außer „Starten“.", "MiSTer Remote does not answer: everything but “Start” works without it."),
+      ].filter(Boolean).join("\n");
+    } catch (e) { result.textContent = e.message; }
+    test.disabled = false;
+  };
+  address.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); test.click(); } };
+  const label = text => el("div", {className: "muted", textContent: text});
+  const content = [
+    label(current.fixed ? t("Adresse des MiSTer (auf dem Server in der Konfiguration festgelegt)", "MiSTer address (set in the server's configuration)")
+      : t("Adresse des MiSTer: Name, IP-Adresse oder Netzwerkpfad der SD-Karte", "MiSTer address: name, IP address or network path of the SD card")),
+    address, test, result,
+    label("Sprache / Language"), language,
+    label(t("Bevorzugte Fassung der Spiele", "Preferred version of games")), region,
+  ];
+  if (first) content.unshift(el("div", {textContent: t("Willkommen! Der MiSTer muss an sein und seine SD-Karte im Netzwerk freigeben (Samba). " +
+    "Fragt der PC nach einem Kennwort, öffne die Adresse einmal im Explorer und speichere die Anmeldung.",
+    "Welcome! The MiSTer must be on and share its SD card on the network (Samba). " +
+    "If your PC asks for a password, open the address once in the file manager and save the login.")}));
+  else {
+    const covers = el("button", {type: "button", textContent: t("Alle Cover vorab laden …", "Download all covers now …")});
+    covers.onclick = () => { $("dialog").close(""); setTimeout(offerCovers); };
+    content.push(label(t("Cover werden sonst erst beim Ansehen geladen.", "Otherwise covers are loaded when they are first shown.")), covers);
+  }
+  while (await ask(first ? t("Einrichten", "Set up") : t("Einstellungen", "Settings"), content, first ? t("Los geht's", "Let's go") : t("Speichern", "Save"))) {
+    say(t("Speichere …", "Saving …"), false, true);
+    try {
+      const {rescan} = await api("/api/settings", {mister: address.value, region: region.value, language: language.value});
+      // Andere Sprache: Seite neu laden, das Einlesen läuft auf dem Server weiter.
+      if (language.value !== current.language) {
+        if (first) try { sessionStorage.setItem("firstScan", "1"); } catch {}
+        return location.reload();
+      }
+      say(t("Einstellungen gespeichert.", "Settings saved."));
+      if (rescan) {
+        firstScan ||= first;
+        selection.clear(); checked.clear(); renderSelection();
+        shelf = found = listing = tree = null;
+        $("favorites").replaceChildren(el("div", {className: "empty", textContent: t("Lese Favoriten vom MiSTer …", "Reading favorites from the MiSTer …")}));
+        await followScan();
+      } else {
+        shelf = null;
+        await refreshState();
+        await loadFavorites();
+      }
+      return;
+    } catch (e) {  // Dialog mit den Eingaben und dem Fehler wieder zeigen
+      result.textContent = e.message;
+      say("");
+    }
+  }
+}
+$("settingsBtn").onclick = () => openSettings().catch(e => say(e.message, true));
+
+// Alle Cover vorab auf den Rechner laden, auf dem die App läuft. Läuft dort weiter, auch wenn die Seite zu ist.
+let jobTimer = null, askLoad = false, jobRan = false;
+function showJob(job) {
+  const running = job.phase === "checking" || job.phase === "loading";
+  $("job").hidden = !running;
+  $("jobBar").hidden = job.phase !== "loading";
+  if (job.phase === "checking") $("jobText").textContent = t("Suche passende Cover …", "Looking for matching covers …");
+  if (job.phase === "loading") {
+    $("jobText").textContent = t(`Lade Cover … ${num(job.done)} von ${num(job.total)}`, `Downloading covers … ${num(job.done)} of ${num(job.total)}`);
+    $("jobBar").value = job.total ? job.done / job.total : 0;
+    jobRan = true;
+  }
+  return running;
+}
+async function pollJob() {
+  clearTimeout(jobTimer);
+  try {
+    const job = await api("/api/covers");
+    if (showJob(job)) { jobTimer = setTimeout(pollJob, 1500); return; }
+    if (job.phase === "ready" && askLoad) { askLoad = false; await confirmCovers(job); }
+    else if (job.phase === "done" && jobRan) {
+      jobRan = false;
+      say(t(`${job.done - job.failed} Cover geladen.`, `${plural(job.done - job.failed, "cover", "covers")} downloaded.`) +
+        (job.failed ? t(` ${job.failed} fehlgeschlagen.`, ` ${job.failed} failed.`) : ""));
+      search();
+    } else if (job.phase === "error") say("Cover: " + job.note, true);
+  } catch (e) { say(e.message, true); }
+}
+async function offerCovers() {
+  askLoad = true;
+  try {
+    showJob(await api("/api/covers", {action: "plan"}));
+    pollJob();
+  } catch (e) { say(e.message, true); }
+}
+async function confirmCovers(job) {
+  while ($("dialog").open) await sleep(1000);
+  if (!job.total) return say(job.note || t("Alle passenden Cover sind schon geladen.", "All matching covers are there already."));
+  const text = t(`${num(job.total)} Bilder fehlen noch, rund ${gb(job.bytes)}. ` +
+    "Das Laden läuft im Hintergrund, dauert je nach Leitung eine Weile und lässt sich abbrechen.\n\n" +
+    "Ohne Vorrat lädt die App jedes Cover erst beim Ansehen.",
+    `${num(job.total)} pictures are missing, about ${gb(job.bytes)}. ` +
+    "The download runs in the background, takes a while depending on your connection, and can be cancelled.\n\n" +
+    "Without it the app loads each cover when it is first shown.") + (job.note ? "\n\n" + job.note : "");
+  if (await ask(t("Alle Cover jetzt laden?", "Download all covers now?"), el("div", {textContent: text}), t("Laden", "Download"))) {
+    showJob(await api("/api/covers", {action: "load"}));
+    jobRan = true;
+    pollJob();
+  } else await api("/api/covers", {action: "cancel"});
+}
+$("jobStop").onclick = async () => {
+  askLoad = jobRan = false;
+  try {
+    showJob(await api("/api/covers", {action: "cancel"}));
+    say(t("Laden abgebrochen. Schon geladene Cover bleiben erhalten.", "Download cancelled. Covers loaded so far are kept."));
+  } catch (e) { say(e.message, true); }
+};
+
+// ---------------------------------------------------------------- Ansicht und Cover
+
+// Cover, die auf diesem Gerät gespeichert sind (IndexedDB, geht auch über http). Schlüssel: die Cover-Adresse.
+const coverDb = (() => {
+  let opened;
+  const db = () => opened ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open("mister-covers", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("covers");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const run = async (mode, action) => {
+    const store = (await db()).transaction("covers", mode);
+    return new Promise((resolve, reject) => {
+      const request = action(store.objectStore("covers"));
+      store.oncomplete = () => resolve(request.result);
+      store.onerror = store.onabort = () => reject(store.error);
+    });
+  };
+  return {
+    get: key => run("readonly", s => s.get(key)),
+    has: key => run("readonly", s => s.count(key)).then(n => n > 0),
+    put: (key, blob) => run("readwrite", s => s.put(blob, key)),
+    // viele kleine Einträge in einem Zug (die Verweise "Adresse → Bildkennung")
+    putMany: pairs => run("readwrite", s => { let last; for (const [key, value] of pairs) last = s.put(value, key); return last; }),
+    count: () => run("readonly", s => s.count()),
+    keys: () => run("readonly", s => s.getAllKeys()),
+    clear: () => run("readwrite", s => s.clear()),
+  };
+})();
+// Ein Eintrag ist entweder das Bild selbst oder ein Verweis (Text) auf "id:<Kennung>": viele ROM-Fassungen
+// teilen sich ein Bild, das so nur einmal auf dem Gerät liegt.
+// Ohne IndexedDB (z. B. privater Modus) oder ohne Treffer: null, dann kommt das Bild vom Server.
+const localCover = async key => {
+  try {
+    const value = await coverDb.get(key);
+    return typeof value === "string" ? (await coverDb.get("id:" + value)) || null : value || null;
+  } catch { return null; }
+};
+
+// Bilder erst laden, wenn die Kachel (fast) sichtbar ist, und höchstens fünf zugleich:
+// der Browser hat nur sechs Verbindungen, sonst warten Suche und Favoriten hinter den Covern.
+const waiting = [];
+let loading = 0;
+function loadCovers() {
+  while (loading < 5 && waiting.length) {
+    const image = waiting.shift();
+    if (!image.isConnected) continue;
+    loading++;
+    const done = () => { loading--; loadCovers(); };
+    image.onload = () => {
+      image.classList.add("ready");
+      if (image.src.startsWith("blob:")) URL.revokeObjectURL(image.src);
+      done();
+    };
+    image.onerror = () => { image.remove(); done(); };
+    localCover(image.dataset.src).then(blob => { image.src = blob ? URL.createObjectURL(blob) : image.dataset.src; });
+  }
+}
+const visible = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    visible.unobserve(entry.target);
+    waiting.push(entry.target);
+  }
+  loadCovers();
+}, {rootMargin: "600px", scrollMargin: "600px"});  // schon etwas vor dem Hinscrollen
+
+// Ohne Treffer bleibt der Platzhalter mit dem Systemnamen.
+function cover(system, roms) {
+  const box = el("div", {className: "cover", textContent: systems[system]?.label || t("Kein Bild", "No picture")});
+  if (system && roms?.length) {
+    const query = new URLSearchParams([["system", system], ...roms.map(r => ["rom", r])]);
+    const image = el("img", {alt: ""});
+    image.dataset.src = "/api/cover?" + query;
+    box.append(image);
+    visible.observe(image);
+  }
+  return box;
+}
+
+function setView(next) {
+  view = next;
+  store("view", view);
+  $("viewList").setAttribute("aria-pressed", view === "list");
+  $("viewTiles").setAttribute("aria-pressed", view === "tiles");
+  if (tree) showFavorites();
+  search();
+}
+$("viewList").onclick = () => setView("list");
+$("viewTiles").onclick = () => setView("tiles");
+
+// ---------------------------------------------------------------- Suche und Best of
+
+const note = text => el("div", {className: "empty", textContent: text});
+
+// Startet am MiSTer: request ist {item} (Favorit) oder {rel, system} (Spiel aus der Sammlung).
+function startButton(request, name) {
+  const button = el("button", {className: "small play", textContent: t("Starten", "Start"), title: t("Am MiSTer starten", "Start on the MiSTer")});
+  button.onclick = async event => {
+    event.preventDefault();  // der Knopf liegt in einem Label, sonst häkchelt er die Zeile an
+    event.stopPropagation();
+    button.disabled = true;
+    say(t(`Starte „${name}“ …`, `Starting “${name}” …`), false, true);
+    try {
+      let result = await api("/api/start", request);
+      if (!result.ok && result.entries) {
+        const choose = el("select");
+        choose.append(...result.entries.map(n => new Option(n, n)));
+        if (!await ask(t("Welche Datei aus der ZIP?", "Which file from the ZIP?"), [el("div", {textContent: name}), choose], t("Starten", "Start"))) return say("");
+        result = await api("/api/start", {...request, entry: choose.value});
+      }
+      say(t(`„${name}“ wird am MiSTer gestartet. Schau auf den Fernseher.`, `“${name}” is starting on the MiSTer. Look at your TV.`));
+    } catch (e) { say(e.message, true); }
+    finally { button.disabled = false; }
+  };
+  return button;
+}
+
+function pickBox(hit) {
+  const box = el("input", {type: "checkbox", checked: selection.has(hit.rel)});
+  box.onchange = () => {
+    box.checked ? pick(hit) : selection.delete(hit.rel);
+    renderSelection();
+  };
+  return box;
+}
+function pick(hit) {
+  selection.set(hit.rel, {rel: hit.rel, system: hit.system, name: replacing ? replacing.name : hit.name});
+  if (replacing) { $("target").value = replacing.folder; replacing = null; }
+}
+
+// extra: Rang bei Best of; mark: z. B. "schon Favorit"
+function hitCard(hit, {extra = "", sub = hit.folder, badgeText = systems[hit.system]?.label || hit.system, mark = null, names = [hit.file]} = {}) {
+  const badge = el("span", {className: "badge", textContent: badgeText});
+  const flag = mark ? el("span", {className: "badge ok", textContent: mark}) : null;
+  const play = startButton({rel: hit.rel, system: hit.system}, hit.name);
+  if (view === "tiles") {
+    return el("label", {className: "tile", title: hit.rel}, pickBox(hit), cover(hit.system, names),
+      el("div", {className: "name", textContent: extra + hit.name}), badge, flag, play);
+  }
+  return el("label", {className: "row", title: hit.rel}, pickBox(hit),
+    el("div", {className: "name"}, extra + hit.name, el("div", {className: "muted", textContent: sub})),
+    el("div", {className: "badges"}, badge, flag), play);
+}
+const grid = cards => view === "tiles" && cards.length ? [el("div", {className: "grid"}, ...cards)] : cards;
+
+let shown = 100;  // mehr Treffer erst auf Wunsch
+let found = null;  // zuletzt gezeigtes Suchergebnis
+async function search() {
+  if (tab === "best") return showBest();
+  if (tab === "browse") return showBrowse();
+  const q = $("query").value.trim(), genre = $("genre").value, system = $("system").value, run = ++searchRun;
+  if (q.length < 2 && !genre) {
+    found = null;
+    $("results").replaceChildren(note(t("Titel eingeben, die beste Fassung steht oben. Oder ein Genre wählen. Angekreuzte Spiele lassen sich als Favoriten anlegen.",
+      "Type a title, the best version comes first. Or pick a genre. Ticked games can be created as favorites.")));
+    return;
+  }
+  const slow = setTimeout(() => { if (run === searchRun) $("results").replaceChildren(note(t("Suche …", "Searching …"))); }, 400);
+  try {
+    const query = new URLSearchParams({q: q.length < 2 ? "" : q, system, genre, limit: shown});
+    const data = await api("/api/search?" + query);
+    if (run !== searchRun) return;
+    const top = shown > 100 ? $("results").scrollTop : 0;
+    found = {data, genre, system, top};
+    renderSearch(top);
+  } catch (e) { say(e.message, true); }
+  finally { clearTimeout(slow); }
+}
+
+function renderSearch(top = $("results").scrollTop) {
+  const {data, genre, system} = found;
+  const targets = tree ? allEntries().filter(e => !e.folders) : [];
+  const rows = grid(data.hits.map(hit => hitCard(hit, {mark: targets.some(e => pointsTo(e, hit.rel)) ? t("Favorit", "Favorite") : null})));
+  if (genre && !systems[system]?.genres) {
+    const full = Object.values(systems).filter(s => s.count && s.genres).map(s => s.label).join(", ");
+    rows.unshift(note(system
+      ? t(`Für ${systems[system].label} sind nur die Genres der Best-of-Titel bekannt.`, `For ${systems[system].label} only the genres of the best-of titles are known.`)
+      : t(`Vollständige Genres: ${full}. Bei den anderen Systemen nur die Best-of-Titel.`, `Full genres: ${full}. For the other systems only the best-of titles.`)));
+  }
+  if (data.total > data.hits.length) {
+    const more = el("button", {textContent: t(`Mehr anzeigen (${num(data.total - data.hits.length)} weitere)`, `Show more (${num(data.total - data.hits.length)} more)`)});
+    more.onclick = () => { shown += 200; search(); };
+    rows.push(el("div", {className: "empty"}, shown < 2000 ? more : t("Bitte genauer suchen.", "Please narrow your search.")));
+  }
+  if (!data.hits.length) rows.push(note(t("Nichts gefunden.", "Nothing found.")));
+  $("results").replaceChildren(...rows);
+  $("results").scrollTop = top;
+}
+let listing = null;  // zuletzt geladene Best-of-Liste
+async function showBest() {
+  const system = $("bestSystem").value, run = ++searchRun;
+  if (!system) return $("results").replaceChildren(note(t("Noch keine ROMs eingelesen.", "No ROMs read yet.")));
+  try {
+    const data = await api("/api/bestof?system=" + encodeURIComponent(system));
+    if (run !== searchRun) return;
+    listing = data;
+    renderBest();
+  } catch (e) { say(e.message, true); }
+}
+
+// Auch eine andere Fassung desselben Spiels zählt: Titel ohne Zusätze vergleichen.
+const titleKey = text => text.toLowerCase().replace(/\s*[(\[].*$/, "").replace(/\b(the|and)\b/g, "").replace(/[^a-z0-9+]/g, "");
+// Das Ziel eines Favoriten ist die ROM-Datei selbst oder eine Datei in der ZIP.
+const pointsTo = (entry, rel) => entry.target === rel || Boolean(entry.target?.startsWith(rel + "/"));
+function isFavorite(hit) {
+  if (!tree) return false;
+  const wanted = [titleKey(hit.name), titleKey(hit.file)];
+  return allEntries().some(e => !e.folders && (pointsTo(e, hit.rel) ||
+    (e.system === hit.system && [e.name, ...(e.roms || [])].some(n => wanted.includes(titleKey(n))))));
+}
+
+// Die Titel der Liste, die zum gewählten Genre passen (in Rangfolge).
+const bestShown = () => listing.games.filter(e => !$("bestGenre").value || e.genre === $("bestGenre").value);
+
+function renderBest() {
+  // Nur Genres anbieten, die in dieser Liste vorkommen.
+  const wanted = $("bestGenre").value;
+  const present = [...new Set(listing.games.map(e => e.genre))].sort((a, b) => genreName(a).localeCompare(genreName(b), LOCALE));
+  $("bestGenre").replaceChildren(new Option(t("Alle Genres", "All genres"), ""),
+    ...present.map(g => new Option(`${genreName(g)} (${listing.games.filter(e => e.genre === g).length})`, g)));
+  $("bestGenre").value = present.includes(wanted) ? wanted : "";
+  const entries = bestShown();
+  const card = entry => {
+    const mark = entry.hit && isFavorite(entry.hit) ? t("Favorit", "Favorite") : null;
+    if (entry.hit) return hitCard(entry.hit, {extra: entry.rank + ". ", sub: entry.hit.file, badgeText: genreName(entry.genre), mark,
+      names: [entry.hit.file, entry.title]});  // der Listentitel hilft, wenn der Dateiname abweicht
+    const badge = el("span", {className: "badge", textContent: t("nicht vorhanden", "not in your collection")});
+    const name = el("div", {className: "name", textContent: `${entry.rank}. ${entry.title}`});
+    if (view === "tiles") {
+      // Auch ohne ROM das Cover zeigen (nach dem Listentitel gesucht), sonst weiß man nicht, welches Spiel fehlt.
+      const box = cover($("bestSystem").value, [entry.title]);
+      box.firstChild.nodeValue = genreName(entry.genre);
+      return el("div", {className: "tile absent"}, box, name, badge);
+    }
+    return el("div", {className: "row absent"}, name, badge);
+  };
+  const have = entries.filter(e => e.hit).length;
+  const source = el("div", {className: "empty source"},
+    t(`${have} von ${entries.length} in deiner Sammlung. ${listing.source}.`, `${have} of ${entries.length} in your collection. ${listing.source}.`));
+  $("results").replaceChildren(source, ...grid(entries.map(card)));
+  $("bestAll").disabled = !have;
+}
+
+$("bestAll").onclick = () => {
+  if (!listing) return;
+  const fresh = bestShown().filter(e => e.hit && !isFavorite(e.hit));
+  for (const entry of fresh) pick(entry.hit);
+  renderSelection();
+  renderBest();
+  const skipped = bestShown().filter(e => e.hit).length - fresh.length;
+  say(fresh.length
+    ? t(`${plural(fresh.length, "Spiel", "Spiele")} ausgewählt. Ziel wählen und „Anlegen“.`, `${plural(fresh.length, "game", "games")} selected. Choose a folder and “Create”.`)
+      + (skipped ? t(` ${skipped} schon unter den Favoriten.`, ` ${skipped} already in your favorites.`) : "")
+    : t("Alle vorhandenen Titel dieser Liste sind schon Favoriten.", "All titles of this list that you have are favorites already."));
+};
+
+// ---------------------------------------------------------------- Spielbrowser
+
+const PAGE = 200;  // weitere Spiele kommen beim Scrollen nach
+let browseSystem = stored("browseSystem");
+let shelf = null;  // geladene Spiele des gewählten Systems
+let scanned = null;  // Stand des ROM-Index
+
+// Nachladen, sobald das Ende der Liste fast sichtbar ist.
+const nearEnd = new IntersectionObserver(entries => {
+  if (entries.some(e => e.isIntersecting)) loadMore();
+}, {root: $("results"), rootMargin: "800px"});
+
+const browseKey = () => [browseSystem, $("browseGenre").value, $("browseQuery").value.trim(), $("browseAll").checked].join("|");
+const browseUrl = offset => "/api/browse?" + new URLSearchParams({system: browseSystem, genre: $("browseGenre").value,
+  q: $("browseQuery").value.trim(), all: $("browseAll").checked ? "1" : "", offset, limit: PAGE});
+
+function showBrowse() {
+  const open = Boolean(systems[browseSystem]?.count);
+  $("browseBar").hidden = !open;
+  nearEnd.disconnect();
+  if (!open) return showSystems();
+  $("browseSystem").value = browseSystem;
+  if (shelf?.key === browseKey()) { ++searchRun; renderShelf(); }
+  else loadShelf();
+}
+
+// Erste Ebene: die Systeme zur Auswahl.
+function showSystems() {
+  ++searchRun;
+  const list = Object.values(systems).filter(s => s.count).sort((a, b) => a.label.localeCompare(b.label, LOCALE));
+  if (!list.length) return $("results").replaceChildren(note(t("Noch keine ROMs eingelesen.", "No ROMs read yet.")));
+  const card = system => {
+    const button = el("button", {type: "button", className: "system"},
+      system.picture ? el("img", {src: system.picture, alt: ""}) : el("span", {className: "nopic", textContent: system.label}),
+      el("span", {textContent: system.label}),
+      el("span", {className: "muted", textContent: `${num(system.games)} ${system.games === 1 ? t("Spiel", "game") : t("Spiele", "games")}`}));
+    button.onclick = () => openSystem(system.id);
+    return button;
+  };
+  const credit = el("div", {className: "empty source"}, t("Fotos: Evan-Amos u. a., Wikimedia Commons. ", "Photos: Evan-Amos and others, Wikimedia Commons. "),
+    el("a", {href: "/systembilder/QUELLEN.md", target: "_blank", textContent: t("Quellen und Lizenzen", "Sources and licences")}));
+  $("results").replaceChildren(note(t("System wählen, um alle Spiele zu sehen.", "Choose a system to see all its games.")), el("div", {className: "systems"}, ...list.map(card)), credit);
+}
+
+function openSystem(id) {
+  browseSystem = id;
+  store("browseSystem", id);
+  $("browseGenre").value = "";
+  $("browseQuery").value = "";
+  $("results").scrollTop = 0;
+  showBrowse();
+}
+
+async function loadShelf() {
+  const key = browseKey(), run = ++searchRun;
+  const slow = setTimeout(() => { if (run === searchRun) $("results").replaceChildren(note(t("Lade Spiele …", "Loading games …"))); }, 400);
+  try {
+    const data = await api(browseUrl(0));
+    if (run !== searchRun) return;
+    shelf = {key, ...data, scanned, loading: false};
+    fillGenres();
+    renderShelf(0);
+  } catch (e) { say(e.message, true); }
+  finally { clearTimeout(slow); }
+}
+
+// Nur Genres anbieten, die es hier gibt, mit Anzahl. Das gewählte bleibt auch bei null Treffern stehen.
+function fillGenres() {
+  const wanted = $("browseGenre").value;
+  const genres = [...shelf.genres];
+  if (wanted && !genres.some(([name]) => name === wanted)) genres.push([wanted, 0]);
+  $("browseGenre").replaceChildren(new Option(t("Alle Genres", "All genres"), ""),
+    ...genres.map(([name, count]) => new Option(`${genreName(name)} (${num(count)})`, name)));
+  $("browseGenre").value = wanted;
+}
+
+const shelfCard = hit => hitCard(hit, {badgeText: hit.genre ? genreName(hit.genre) : t("ohne Genre", "no genre"), mark: isFavorite(hit) ? t("Favorit", "Favorite") : null});
+
+function renderShelf(top = $("results").scrollTop) {
+  const system = systems[browseSystem];
+  const info = [`${num(shelf.total)} ${shelf.total === 1 ? t("Spiel", "game") : t("Spiele", "games")}`];
+  if (!system.genres) info.push(t("Genres nur für die Best-of-Titel bekannt", "genres only known for the best-of titles"));
+  if (!system.tested) info.push(t("Starten bei diesem System noch nicht am MiSTer geprüft", "starting not yet tested on a MiSTer for this system"));
+  const cards = el("div", {className: view === "tiles" ? "grid" : ""}, ...shelf.hits.map(shelfCard));
+  const more = el("div", {className: "empty", textContent: t("Lade weitere …", "Loading more …")});
+  shelf.cards = cards;
+  shelf.more = more;
+  more.hidden = shelf.hits.length >= shelf.total;
+  $("results").replaceChildren(el("div", {className: "empty source", textContent: info.join(" · ") + "."}), cards, more,
+    ...(shelf.total ? [] : [note(t("Nichts gefunden.", "Nothing found."))]));
+  $("results").scrollTop = top;
+  nearEnd.disconnect();
+  if (!more.hidden) nearEnd.observe(more);
+}
+
+async function loadMore() {
+  const current = shelf;
+  if (tab !== "browse" || !current || current.loading || current.hits.length >= current.total) return;
+  current.loading = true;
+  try {
+    const data = await api(browseUrl(current.hits.length));
+    if (current !== shelf || current.key !== browseKey() || tab !== "browse") return;
+    if (!data.hits.length) current.total = current.hits.length;
+    current.hits.push(...data.hits);
+    current.cards.append(...data.hits.map(shelfCard));
+    current.more.hidden = current.hits.length >= current.total;
+    // neu beobachten: steht das Ende immer noch im Blick, folgt gleich die nächste Seite
+    nearEnd.disconnect();
+    if (!current.more.hidden) nearEnd.observe(current.more);
+  } catch (e) { say(e.message, true); }
+  finally { current.loading = false; }
+}
+
+$("browseBack").onclick = () => { browseSystem = ""; store("browseSystem", ""); $("results").scrollTop = 0; showBrowse(); };
+$("browseSystem").onchange = () => openSystem($("browseSystem").value);
+$("browseGenre").onchange = $("browseAll").onchange = () => { $("results").scrollTop = 0; showBrowse(); };
+let browseTimer;
+$("browseQuery").oninput = () => { clearTimeout(browseTimer); browseTimer = setTimeout(() => { if (tab === "browse") showBrowse(); }, 250); };
+
+let tab = ["search", "best"].includes(stored("tab")) ? stored("tab") : "browse";
+function setTab(next) {
+  tab = next;
+  store("tab", tab);
+  showTab();
+  $("results").scrollTop = 0;
+  search();
+}
+function showTab() {
+  document.body.dataset.tab = tab;
+  $("tabSearch").setAttribute("aria-pressed", tab === "search");
+  $("tabBest").setAttribute("aria-pressed", tab === "best");
+  $("tabBrowse").setAttribute("aria-pressed", tab === "browse");
+  $("searchBar").hidden = tab !== "search";
+  $("bestBar").hidden = $("bestAll").hidden = tab !== "best";
+  $("browseBar").hidden = tab !== "browse" || !systems[browseSystem]?.count;
+  if (tab !== "browse") nearEnd.disconnect();
+}
+$("tabSearch").onclick = () => setTab("search");
+$("tabBest").onclick = () => setTab("best");
+$("tabBrowse").onclick = () => setTab("browse");
+
+const fresh = () => { shown = 100; search(); };
+let timer;
+$("query").oninput = () => { clearTimeout(timer); timer = setTimeout(fresh, 250); };
+$("system").onchange = $("genre").onchange = fresh;
+$("bestSystem").onchange = () => { store("bestSystem", $("bestSystem").value); $("results").scrollTop = 0; showBest(); };
+$("bestGenre").onchange = () => { $("results").scrollTop = 0; if (listing) renderBest(); };
+
+function renderSelection() {
+  const rows = [...selection.values()].map(item => {
+    const input = el("input", {type: "text", value: item.name});
+    input.setAttribute("aria-label", t("Name des Favoriten", "Name of the favorite"));
+    input.oninput = () => item.name = input.value;
+    const remove = el("button", {className: "small", textContent: "×", title: t("Aus der Auswahl entfernen", "Remove from the selection")});
+    remove.setAttribute("aria-label", t("Entfernen", "Remove"));
+    remove.onclick = () => { selection.delete(item.rel); renderSelection(); search(); };
+    const system = systems[item.system];
+    const untested = system && !system.tested;
+    return el("div", {className: "row", title: item.rel}, input,
+      el("span", {className: untested ? "badge unchecked" : "badge", textContent: system?.label || item.system,
+        title: untested ? t("Ladeparameter für dieses System noch nicht am MiSTer geprüft", "Load parameters of this system not yet tested on a MiSTer") : ""}),
+      remove);
+  });
+  $("selection").replaceChildren(...rows);
+  $("tray").hidden = !selection.size;
+  const open = [...selection.values()].some(i => systems[i.system] && !systems[i.system].tested);
+  $("count").textContent = plural(selection.size, t("Spiel", "game"), t("Spiele", "games")) + (open ? t(" · orange: ungetestet", " · orange: untested") : "");
+  $("create").textContent = t("Anlegen", "Create") + ` (${selection.size})`;
+  $("create").disabled = false;
+}
+$("clear").onclick = () => { selection.clear(); replacing = null; renderSelection(); search(); };
+
+$("create").onclick = async () => {
+  $("create").disabled = true;
+  const folder = $("target").value;
+  let pending = [...selection.values()].map(i => ({...i}));
+  const errors = [];
+  let made = 0;
+  say(t(`Lege ${plural(pending.length, "Favorit", "Favoriten")} an …`, `Creating ${plural(pending.length, "favorite", "favorites")} …`), false, true);  // über das Netz dauert das
+  try {
+    while (pending.length) {
+      const {results} = await api("/api/create", {folder, items: pending});
+      const retry = [];
+      for (const [i, result] of results.entries()) {
+        const item = pending[i];
+        if (result.ok) { made++; selection.delete(item.rel); }
+        else if (result.exists && !item.overwrite) {
+          if (await ask(t("Schon vorhanden", "Already there"), t(`„${item.name}“ gibt es dort schon. Überschreiben?`, `“${item.name}” already exists there. Overwrite?`), t("Überschreiben", "Overwrite"))) retry.push({...item, overwrite: true});
+        } else if (result.entries) {
+          const choose = el("select");
+          choose.append(...result.entries.map(n => new Option(n, n)));
+          if (await ask(t("Welche Datei aus der ZIP?", "Which file from the ZIP?"), [el("div", {textContent: item.name}), choose], t("Wählen", "Choose"))) retry.push({...item, entry: choose.value});
+        } else errors.push(`${item.name}: ${result.error}`);
+      }
+      pending = retry;
+    }
+    say([made ? t(plural(made, "Favorit", "Favoriten") + " angelegt.", plural(made, "favorite", "favorites") + " created.") : "", ...errors].filter(Boolean).join("\n"), errors.length > 0);
+    await loadFavorites();
+  } catch (e) { say(e.message, true); }
+  renderSelection();
+  search();
+};
+
+// ---------------------------------------------------------------- Favoriten
+
+function folders(node = tree, depth = 0) {
+  return [{path: node.path, label: "  ".repeat(depth) + node.name}, ...node.folders.flatMap(f => folders(f, depth + 1))];
+}
+function folderSelect(value = "") {
+  const select = el("select");
+  select.append(...folders().map(f => new Option(f.label, f.path)));
+  select.value = value;
+  return select;
+}
+
+const LABELS = {missing: t("ROM fehlt", "ROM missing"), unknown: t("nicht lesbar", "unreadable"),
+  unchecked: t("nicht prüfbar", "not checkable"), core: t("Core-Start", "core only")};
+
+function renderNode(node, depth, rows) {
+  const indent = row => { row.style.paddingLeft = 10 + depth * 18 + "px"; return row; };
+  const checkbox = path => {
+    const box = el("input", {type: "checkbox", checked: checked.has(path)});
+    box.onchange = () => { box.checked ? checked.add(path) : checked.delete(path); updateButtons(); };
+    return box;
+  };
+  const entry = item => {
+    let repair = null;
+    if (item.status === "missing") {
+      repair = el("button", {className: "small", textContent: t("Ersatz suchen", "Find replacement")});
+      repair.onclick = event => {
+        event.preventDefault();
+        replacing = {name: item.name, folder: node.path};
+        $("system").value = "";
+        $("query").value = item.name.replace(/\s*[(\[].*$/, "");
+        say(t(`Treffer ankreuzen, um „${item.name}“ zu ersetzen.`, `Tick a hit to replace “${item.name}”.`));
+        setPane("search");
+        setTab("search");
+      };
+    }
+    const badge = LABELS[item.status] ? el("span", {className: "badge " + item.status, textContent: LABELS[item.status]}) : null;
+    const play = ["ok", "core", "unchecked"].includes(item.status) ? startButton({item: item.path}, item.name) : null;
+    if (view === "tiles") {
+      return el("label", {className: "tile", title: item.name + "\n" + item.target}, checkbox(item.path),
+        cover(item.system, item.roms), el("div", {className: "name", textContent: item.name}), badge, repair, play);
+    }
+    return indent(el("label", {className: "row", title: item.target}, checkbox(item.path),
+      el("span", {className: "name", textContent: item.name}), badge, repair, play));
+  };
+  const subfolders = () => {
+    for (const folder of node.folders) {
+      rows.push(indent(el("label", {className: "row folder"}, checkbox(folder.path), el("span", {className: "name", textContent: folder.name}), el("span", {textContent: "<DIR>"}))));
+      renderNode(folder, depth + 1, rows);
+    }
+  };
+  if (view === "list") {
+    subfolders();
+    rows.push(...node.items.map(entry));
+  } else {
+    // Bei Kacheln zuerst die eigenen Spiele, sonst wirken sie wie Inhalt des letzten Ordners.
+    if (node.items.length) rows.push(indent(el("div", {className: "grid"}, ...node.items.map(entry))));
+    subfolders();
+  }
+}
+
+function showFavorites() {
+  const rows = [];
+  renderNode(tree, 0, rows);
+  $("favorites").replaceChildren(...(rows.length ? rows : [el("div", {className: "empty", textContent: t("Noch keine Favoriten.", "No favorites yet.")})]));
+  const count = allEntries().filter(e => !e.folders).length;
+  $("favCount").textContent = count ? `(${count})` : "";
+}
+
+function allEntries(node = tree) {
+  return [...node.items, ...node.folders.flatMap(f => [f, ...allEntries(f)])];
+}
+
+async function loadFavorites() {
+  tree = await api("/api/favorites");
+  const present = new Set(allEntries().map(e => e.path));
+  for (const path of checked) if (!present.has(path)) checked.delete(path);
+  showFavorites();
+  const target = $("target").value;
+  $("target").replaceChildren(...folderSelect().options);
+  $("target").add(new Option(t("+ Neuer Ordner …", "+ New folder …"), NEW_FOLDER));
+  $("target").value = folders().some(f => f.path === target) ? target : "";
+  lastTarget = $("target").value;
+  updateButtons();
+  if (tab === "best" && listing) renderBest();  // Marke "Favorit" nachziehen
+  else if (tab === "browse") showBrowse();
+  else if (tab === "search" && found) renderSearch();
+}
+
+function updateButtons() {
+  $("move").disabled = $("delete").disabled = $("shorten").disabled = !checked.size;
+  $("rename").disabled = checked.size !== 1;
+}
+
+// Ist ein Ordner markiert, zählt alles darin schon mit.
+function chosen() {
+  return [...checked].filter(path => ![...checked].some(other => path.startsWith(other + "/")));
+}
+const pretty = path => path.split("/").map(p => p.replace(/^_/, "")).join(" / ").replace(/\.mgl$/i, "");
+
+// ---------------------------------------------------------------- Namen
+
+// Die MiSTer-Schrift kennt nur ASCII: Umlaute und Akzente erscheinen dort nicht richtig.
+const UMLAUTS = {"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss", "–": "-", "—": "-", "’": "'", "‘": "'"};
+const toAscii = text => text.replace(/[äöüÄÖÜß–—’‘]/g, c => UMLAUTS[c]).normalize("NFKD").replace(/[^\x20-\x7e]/g, "");
+
+function nameField(value, placeholder) {
+  const input = el("input", {type: "text", value, placeholder});
+  const apply = el("button", {className: "small", type: "button"});
+  const hint = el("div", {className: "hint"}, t("Der MiSTer kann manche Zeichen nicht anzeigen. ", "The MiSTer cannot show some characters. "), apply);
+  const check = () => {
+    const plain = toAscii(input.value);
+    hint.hidden = plain === input.value;
+    apply.textContent = t(`„${plain}“ übernehmen`, `Use “${plain}”`);
+  };
+  input.oninput = check;
+  apply.onclick = () => { input.value = toAscii(input.value); check(); input.focus(); };
+  // preventDefault: sonst löst dieselbe Enter-Taste danach wieder den Knopf aus, der den Dialog geöffnet hat.
+  input.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("dialog").close("ok"); } };
+  check();
+  return {input, nodes: [input, hint]};
+}
+
+async function rename(changes) {
+  try {
+    const {renamed} = await api("/api/rename", {changes});
+    checked.clear();
+    say(t(plural(renamed, "Titel", "Titel") + " umbenannt.", plural(renamed, "title", "titles") + " renamed."));
+  } catch (e) { say(e.message, true); }
+  await loadFavorites().catch(e => say(e.message, true));
+}
+
+$("rename").onclick = async () => {
+  const [path] = checked;
+  const current = allEntries().find(e => e.path === path);
+  const {input, nodes} = nameField(current.name, t("Neuer Titel", "New title"));
+  const ok = ask(t("Umbenennen", "Rename"), nodes, t("Umbenennen", "Rename"));
+  input.focus();
+  input.select();
+  if (!await ok || !input.value.trim() || input.value === current.name) return;
+  await rename([{item: path, name: input.value}]);
+};
+
+// "(Disc 2)" bleibt stehen, sonst heißen beide CDs gleich.
+const shortName = name => name.replace(/\s*(\((?!disc )[^()]*\)|\[[^\[\]]*\])/gi, "").trim() || name;
+
+$("shorten").onclick = async () => {
+  const files = allEntries().filter(e => !e.folders);
+  const folderOf = path => path.slice(0, path.lastIndexOf("/") + 1).toLowerCase();
+  const taken = new Set(files.map(f => folderOf(f.path) + f.name.toLowerCase()));
+  const changes = [], preview = [], skipped = [];
+  for (const file of files) {
+    if (![...checked].some(c => file.path === c || file.path.startsWith(c + "/"))) continue;
+    const name = shortName(file.name);
+    if (name === file.name) continue;
+    const key = folderOf(file.path) + name.toLowerCase();
+    if (taken.has(key)) { skipped.push(file.name); continue; }
+    taken.add(key);
+    changes.push({item: file.path, name});
+    preview.push(`${file.name}\n→ ${name}`);
+  }
+  const note = skipped.length ? t("Bleibt unverändert, weil der kurze Titel schon vergeben ist:", "Kept, because the short title is taken:") + "\n" + skipped.join("\n") : "";
+  if (!changes.length) return say(note || t("Hier gibt es nichts zu kürzen.", "There is nothing to shorten."));
+  const body = [el("div", {textContent: preview.join("\n\n")})];
+  if (note) body.push(el("div", {className: "hint", textContent: note}));
+  if (!await ask(t("Titel kürzen", "Shorten titles"), body, t("Kürzen", "Shorten"))) return;
+  await rename(changes);
+};
+
+// ---------------------------------------------------------------- Ordner, Verschieben, Löschen
+
+async function newFolder() {
+  if (!tree) return;
+  const {input, nodes} = nameField("", t("Name, z. B. Rollenspiele", "Name, e.g. Role-playing games"));
+  const parent = folderSelect(lastTarget);
+  const ok = ask(t("Neuer Ordner", "New folder"), [...nodes, el("div", {className: "muted", textContent: t("Anlegen in", "Create in")}), parent], t("Anlegen", "Create"));
+  input.focus();
+  if (!await ok || !input.value.trim()) return;
+  try {
+    const {folder} = await api("/api/mkdir", {name: input.value, parent: parent.value});
+    await loadFavorites();
+    $("target").value = lastTarget = folder;
+    say(t(`Ordner „${pretty(folder)}“ angelegt und als Ziel gewählt.`, `Folder “${pretty(folder)}” created and chosen as target.`));
+  } catch (e) { say(e.message, true); }
+}
+$("newfolder").onclick = newFolder;
+$("target").onchange = () => {
+  if ($("target").value !== NEW_FOLDER) { lastTarget = $("target").value; return; }
+  $("target").value = lastTarget;
+  newFolder();
+};
+
+$("move").onclick = async () => {
+  const items = chosen(), target = folderSelect();
+  if (!await ask(t(plural(items.length, "Eintrag", "Einträge") + " verschieben", "Move " + plural(items.length, "entry", "entries")),
+    [el("div", {textContent: items.map(pretty).join("\n")}), el("div", {className: "muted", textContent: t("Nach", "To")}), target], t("Verschieben", "Move"))) return;
+  try {
+    const {moved} = await api("/api/move", {items, target: target.value});
+    checked.clear();
+    say(t(plural(moved, "Eintrag", "Einträge") + " verschoben.", plural(moved, "entry", "entries") + " moved."));
+  } catch (e) { say(e.message, true); }
+  await loadFavorites().catch(e => say(e.message, true));
+};
+
+$("delete").onclick = async () => {
+  const items = chosen();
+  const folder = items.some(i => !i.toLowerCase().endsWith(".mgl"));
+  const text = items.map(pretty).join("\n") + (folder ? t("\n\nOrdner werden samt allen Favoriten darin gelöscht.", "\n\nFolders are deleted with all favorites inside.") : "") +
+    t("\n\nDie ROMs bleiben erhalten. Eine Kopie der Favoriten landet im Papierkorb des Servers, auf dem die App läuft.",
+      "\n\nYour ROMs are kept. A copy of the favorites goes to the recycle folder of the machine the app runs on.");
+  if (!await ask(t("Wirklich löschen?", "Really delete?"), text, t("Löschen", "Delete"))) return;
+  try {
+    const done = await api("/api/delete", {items});
+    checked.clear();
+    say(t(`${plural(done.files, "Favorit", "Favoriten")} und ${plural(done.folders, "Ordner", "Ordner")} gelöscht.`,
+      `Deleted ${plural(done.files, "favorite", "favorites")} and ${plural(done.folders, "folder", "folders")}.`) +
+      (done.backup ? "\n" + t("Sicherung: ", "Backup: ") + done.backup : ""));
+  } catch (e) { say(e.message, true); }
+  await loadFavorites().catch(e => say(e.message, true));
+};
+
+// ---------------------------------------------------------------- Handy: Menü und Bereiche
+
+// Auf dem Handy zeigt die Seite entweder die Suche oder die Favoriten (die Leiste unten schaltet um).
+let pane = stored("pane") === "fav" ? "fav" : "search";
+function setPane(next) {
+  pane = next;
+  store("pane", pane);
+  document.body.dataset.pane = pane;
+  $("paneSearch").setAttribute("aria-pressed", pane === "search");
+  $("paneFav").setAttribute("aria-pressed", pane === "fav");
+}
+$("paneSearch").onclick = () => setPane("search");
+$("paneFav").onclick = () => setPane("fav");
+setPane(pane);
+// Am Handy steht "Alle auswählen" neben dem Genre, am Computer in der Reiterzeile.
+const phone = matchMedia("(max-width: 800px), (hover: none) and (max-width: 1100px)");
+const placeBestAll = () => (phone.matches ? $("bestBar") : document.querySelector(".tabs")).append($("bestAll"));
+phone.addEventListener("change", placeBestAll);
+placeBestAll();
+$("menuBtn").onclick = () => {
+  const open = document.querySelector("header").classList.toggle("open");
+  $("menuBtn").setAttribute("aria-expanded", open);
+};
+// Ein Tipp auf "Neu einlesen", "Cover" usw. schließt das Menü wieder.
+$("headTools").addEventListener("click", event => {
+  if (event.target.closest("button")) { document.querySelector("header").classList.remove("open"); $("menuBtn").setAttribute("aria-expanded", false); }
+});
+
+// ---------------------------------------------------------------- Cover auf dem Gerät
+
+const coverUrl = item => "/api/cover?" + new URLSearchParams([["system", item.system], ...item.roms.map(r => ["rom", r])]);
+const MAX_SAVE = 600;  // pro Vorgang; ein Cover wiegt grob 300 KB
+
+// Die Titel, deren Cover zur Auswahl stehen: Favoriten, die Best-of-Liste oder die Suchtreffer.
+function coverSources() {
+  const sources = [];
+  if (tree) {
+    const items = allEntries().filter(e => !e.folders && e.system && e.roms?.length)
+      .map(e => ({system: e.system, roms: e.roms, name: e.name}));
+    sources.push({id: "fav", label: t("Favoriten", "Favorites"), items});
+  }
+  if (listing) {
+    const items = listing.games.filter(g => g.hit).map(g => ({system: g.hit.system, roms: [g.hit.file], name: g.hit.name}));
+    sources.push({id: "best", label: `Best of ${systems[$("bestSystem").value]?.label || ""}`, items});
+  }
+  if (found?.data.hits.length) {
+    const items = found.data.hits.map(h => ({system: h.system, roms: [h.file], name: h.name}));
+    sources.push({id: "search", label: t("Aktuelle Suchtreffer", "Current search results"), items});
+  }
+  return sources;
+}
+
+const gb = bytes => bytes >= 1e9 ? (bytes / 1e9).toLocaleString(LOCALE, {maximumFractionDigits: 1}) + " GB" : Math.round(bytes / 1e6) + " MB";
+const AVERAGE_COVER = 330_000;  // Schätzwert, solange der Server noch keine Bilder davon kennt
+let saving = false, cancelSave = false;
+
+// Läuft "work" für alle Einträge mit n Läufern gleichzeitig; "Abbrechen" stoppt zwischen zwei Bildern.
+async function pool(items, n, work) {
+  const queue = [...items];
+  await Promise.all(Array.from({length: n}, async () => {
+    for (let item; !cancelSave && (item = queue.shift()) !== undefined;) await work(item);
+  }));
+}
+const quotaFull = error => error?.name === "QuotaExceededError";
+
+async function saveCovers(items) {  // gezielt: Favoriten, Best of, Suchtreffer
+  const urls = [...new Set(items.map(coverUrl))].slice(0, MAX_SAVE);
+  let done = 0, kept = 0, missing = 0, full = false;
+  saving = true; cancelSave = false;
+  try {
+    await pool(urls, 4, async url => {
+      try {
+        if (!await coverDb.has(url)) {
+          const response = await fetch(url);
+          if (response.ok) { await coverDb.put("id:" + url, await response.blob()); await coverDb.put(url, url); kept++; } else missing++;
+        }
+      } catch (e) { if (quotaFull(e)) { full = true; cancelSave = true; } else missing++; }
+      done++;
+      say(t(`Speichere Cover … ${done} von ${urls.length}`, `Saving covers … ${done} of ${urls.length}`), false, true);
+    });
+  } finally { saving = false; }
+  await navigator.storage?.persist?.().catch(() => {});  // bittet den Browser, die Cover nicht von selbst zu löschen
+  return {kept, missing, full, cancelled: cancelSave && !full};
+}
+
+// Ganze Systeme: erst fragen, welche Bilder es gibt und wie viele davon schon auf dem Gerät liegen.
+async function planSystems(ids) {
+  const have = new Set(await coverDb.keys());
+  const plans = [];
+  for (const system of ids) {
+    say(t("Prüfe ", "Checking ") + (systems[system]?.label || system) + " …", false, true);
+    const index = await api("/api/cover-index?system=" + encodeURIComponent(system));
+    const byId = new Map();
+    for (const [stem, id] of index.entries) if (!byId.has(id)) byId.set(id, stem);
+    const open = [...byId].filter(([id]) => !have.has("id:" + id)).map(([id, stem]) => ({id, stem}));
+    const average = index.files ? index.bytes / index.files : AVERAGE_COVER;
+    if (byId.size) plans.push({system, index, open, total: byId.size, bytes: open.length * average});
+  }
+  return plans;
+}
+
+async function savePlans(plans) {
+  const all = plans.reduce((sum, p) => sum + p.open.length, 0);
+  let done = 0, failed = 0, full = false;
+  saving = true; cancelSave = false;
+  try {
+    for (const plan of plans) {
+      await pool(plan.open, 5, async ({id, stem}) => {
+        try {
+          const response = await fetch(coverUrl({system: plan.system, roms: [stem]}));
+          if (response.ok) await coverDb.put("id:" + id, await response.blob()); else failed++;
+        } catch (e) { if (quotaFull(e)) { full = true; cancelSave = true; } else failed++; }
+        done++;
+        say(t(`Speichere Cover … ${done} von ${all}\nZum Abbrechen hier tippen.`, `Saving covers … ${done} of ${all}\nTap here to cancel.`), false, true);
+      });
+      if (cancelSave) break;
+      // Jede ROM-Fassung zeigt auf ihr Bild: zehntausende kleine Einträge, aber nur einmal die Bilddaten.
+      await coverDb.putMany(plan.index.entries.map(([stem, id]) => [coverUrl({system: plan.system, roms: [stem]}), id]));
+    }
+  } catch (e) { if (quotaFull(e)) full = true; else throw e; }
+  finally { saving = false; }
+  await navigator.storage?.persist?.().catch(() => {});
+  return {done, failed, full, cancelled: cancelSave && !full};
+}
+
+async function downloadZip(items, label) {
+  const response = await fetch("/api/covers-zip", {
+    method: "POST", headers: {"Content-Type": "application/json", "X-Mister-Fav": "1"},
+    body: JSON.stringify({items: items.slice(0, 400)})});
+  if (!response.ok) throw new Error((await response.json()).error || response.statusText);
+  const link = el("a", {href: URL.createObjectURL(await response.blob()), download: `MiSTer-Cover ${label}.zip`});
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
+$("coversBtn").onclick = async () => {
+  const sources = coverSources();
+  let saved = 0, usage = "";
+  try {
+    saved = (await coverDb.keys()).filter(k => k.startsWith("id:")).length;  // Bilder, nicht die Verweise darauf
+    const estimate = await navigator.storage?.estimate?.();
+    if (estimate?.usage) usage = t(`, ${gb(estimate.usage)} belegt`, `, ${gb(estimate.usage)} used`);
+  } catch {}
+  const source = el("select"), action = el("select");
+  const withCovers = Object.values(systems).filter(s => s.count);
+  source.append(...sources.map(s => new Option(`${s.label} (${s.items.length})`, s.id)),
+    ...withCovers.map(s => new Option(t(`Ganzes System: ${s.label} (${num(s.count)} Spiele)`, `Whole system: ${s.label} (${num(s.count)} games)`), "sys:" + s.id)),
+    new Option(t("Gesamte Sammlung, alle Systeme", "Whole collection, all systems"), "all"));
+  action.append(new Option(t("Auf diesem Gerät speichern (schneller, spart Daten)", "Save on this device (faster, saves data)"), "save"),
+    new Option(t("Als ZIP herunterladen (z. B. für die Galerie)", "Download as ZIP (e.g. for your gallery)"), "zip"),
+    new Option(t("Gespeicherte Cover von diesem Gerät löschen", "Delete saved covers from this device"), "clear"));
+  const info = el("div", {className: "muted", textContent: t(
+    `Auf diesem Gerät: ${num(saved)} Bilder${usage}. Ganze Systeme und die Sammlung speicherst du ohne Obergrenze ` +
+    `(vorher siehst du die Größe, bereits gespeicherte Bilder werden übersprungen). Favoriten, Best of und Treffer: bis ${MAX_SAVE} Titel, im ZIP bis 400.`,
+    `On this device: ${num(saved)} pictures${usage}. Whole systems and the collection have no limit ` +
+    `(you see the size first, saved pictures are skipped). Favorites, best of and results: up to ${MAX_SAVE} titles, up to 400 in a ZIP.`)});
+  if (!await ask(t("Cover", "Covers"), [el("div", {className: "muted", textContent: t("Welche Cover?", "Which covers?")}), source, action, info], t("Los", "Go"))) return;
+  try {
+    if (action.value === "clear") {
+      await coverDb.clear();
+      return say(t("Die gespeicherten Cover wurden von diesem Gerät gelöscht.", "The saved covers were deleted from this device."));
+    }
+    const chosen = sources.find(s => s.id === source.value);
+    if (action.value === "zip") {
+      if (!chosen) throw new Error(t("Ein ZIP gibt es nur für Favoriten, Best of oder Suchtreffer, höchstens 400 Titel. Für ganze Systeme „Auf diesem Gerät speichern“ wählen.",
+        "A ZIP only exists for favorites, best of or search results, 400 titles at most. For whole systems choose “Save on this device”."));
+      say(t("Erstelle ZIP …", "Building ZIP …"), false, true);
+      await downloadZip(chosen.items, chosen.label);
+      return say(t(`ZIP mit den Covern von „${chosen.label}“ geladen. Es liegt jetzt im Download-Ordner.`, `ZIP with the covers of “${chosen.label}” downloaded. It is in your download folder now.`));
+    }
+    if (chosen) {
+      const {kept, missing, full, cancelled} = await saveCovers(chosen.items);
+      return say(t(`${kept} Cover auf diesem Gerät gespeichert.`, `${plural(kept, "cover", "covers")} saved on this device.`) + (missing ? t(` ${missing} ohne Bild.`, ` ${missing} without a picture.`) : "") +
+        (full ? t("\nDer Speicher dieses Browsers ist voll.", "\nThis browser's storage is full.") : cancelled ? t("\nAbgebrochen.", "\nCancelled.") : ""), full);
+    }
+    const plans = await planSystems(source.value === "all" ? withCovers.map(s => s.id) : [source.value.slice(4)]);
+    const open = plans.reduce((sum, p) => sum + p.open.length, 0);
+    if (!open) return say(plans.length ? t("Alle Cover dieser Auswahl sind schon auf diesem Gerät.", "All covers of this selection are on this device already.")
+      : t("Zu dieser Auswahl gibt es keine Cover.", "There are no covers for this selection."));
+    const lines = plans.map(p => `${systems[p.system]?.label}: ` + t(`${num(p.open.length)} von ${num(p.total)} Bildern fehlen`, `${num(p.open.length)} of ${num(p.total)} pictures missing`)).join("\n");
+    const bytes = plans.reduce((sum, p) => sum + p.bytes, 0);
+    if (!await ask(t("Cover speichern?", "Save covers?"), t(`${lines}\n\nZu laden: rund ${gb(bytes)}. Am besten im WLAN und mit geladenem Akku. ` +
+      "Du kannst jederzeit abbrechen (auf die Meldung unten tippen) und später weitermachen: schon gespeicherte Bilder werden übersprungen.",
+      `${lines}\n\nTo download: about ${gb(bytes)}. Best on Wi-Fi with a charged battery. ` +
+      "You can cancel any time (tap the message below) and continue later: saved pictures are skipped."), t("Speichern", "Save"))) return say("");
+    const {done, failed, full, cancelled} = await savePlans(plans);
+    say(t(`${plural(done - failed, "Bild", "Bilder")} auf diesem Gerät gespeichert.`, `${plural(done - failed, "picture", "pictures")} saved on this device.`) + (failed ? t(` ${failed} fehlgeschlagen.`, ` ${failed} failed.`) : "") +
+      (full ? t("\nDer Speicher dieses Browsers ist voll. Mit „Gespeicherte Cover löschen“ Platz schaffen oder Systeme einzeln speichern.", "\nThis browser's storage is full. Free space with “Delete saved covers” or save systems one by one.")
+        : cancelled ? t("\nAbgebrochen, du kannst später fortsetzen.", "\nCancelled, you can continue later.") : ""), full);
+  } catch (e) { say(e.message, true); }
+};
+
+renderSelection();
+$("viewList").setAttribute("aria-pressed", view === "list");
+$("viewTiles").setAttribute("aria-pressed", view === "tiles");
+showTab();
+// Erst die Systemnamen, die Kacheln brauchen sie als Platzhalter.
+refreshState().catch(e => say(e.message, true)).finally(() => {
+  if (needsSetup) {
+    $("favorites").replaceChildren(el("div", {className: "empty", textContent: t("Erst unter „Einstellungen“ die Verbindung einrichten.", "Set up the connection under “Settings” first.")}));
+    return openSettings().catch(e => say(e.message, true));
+  }
+  loadFavorites().catch(e => say(e.message, true));
+});
+pollJob();  // läuft vielleicht schon ein Cover-Download?
+</script>
+</body>
+</html>

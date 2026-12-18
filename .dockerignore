@@ -1,0 +1,13 @@
+data
+__pycache__
+*.pyc
+.git
+.env
+.claude
+test_mister_fav.py
+Favoriten.cmd
+*.ico
+skill
+*.md
+docker-compose*.yml
+docs
