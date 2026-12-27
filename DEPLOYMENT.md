@@ -15,7 +15,11 @@ Phone / PC ──HTTP:5055──▶ NAS: container "mister-favoriten" ──SMB�
 
 - **Home network only.** Do not forward the port on your router. The app has **no login**: anyone on your Wi-Fi can
   create and delete favorites and start games. Use a guest network for visitors.
-- **The MiSTer must be on** whenever you view or change favorites. Search and Best of also work without it.
+- **The MiSTer must be on when the project starts**, because its SD card is mounted at that moment. Otherwise the
+  start fails with `error while mounting volume`: switch the MiSTer on, wait a moment, start the project. This also
+  applies after a restart of the NAS.
+- **While it is running**, the MiSTer must be on whenever you view or change favorites. Search and Best of also work
+  without it.
 - **Covers on the phone** are stored in the browser (menu → Cover). Because the address is `http://`, the browser
   cannot turn the page into an offline app; the page needs the NAS, the pictures do not. An offline version
   (service worker) is not built in yet; it would need HTTPS (see the end).
@@ -84,7 +88,7 @@ deleted favorites).
 
 ## Troubleshooting
 
-**`mount error` in the log / the container does not start.** Mounting the MiSTer's SD card failed. Check: MiSTer on?
+**`error while mounting volume` or `mount error` / the container does not start.** Mounting the MiSTer's SD card failed. Check: MiSTer on?
 Password correct? `operation not supported` means the SMB version does not fit: the template sets `vers=2.1` in the
 `o:` line, `vers=3.0` is the alternative. After any change to `o:` also rename the volume (e.g. `mister-sd2`, in both
 places), or Docker keeps the old options, then recreate the project. If that does not help, mount the MiSTer share in DSM instead (*File Station → Tools → Connection → Remote

@@ -16,7 +16,11 @@ Handy / PC ──HTTP:5055──▶ NAS: Container "mister-favoriten" ──SMB�
 - **Nur im Heimnetz.** Es gibt keine Portfreigabe im Router. Die App hat **keine Anmeldung**: Wer in deinem WLAN
   ist, kann Favoriten anlegen, löschen und Spiele am MiSTer starten. Für ein Heimnetz ist das üblich; bei
   Gästen das Gastnetz des Routers benutzen.
-- **Der MiSTer muss an sein**, sobald du Favoriten ansiehst oder änderst. Suche und Best of laufen auch ohne ihn.
+- **Zum Starten des Projekts muss der MiSTer an sein**, weil dabei seine SD-Karte eingebunden wird. Sonst bricht es
+  mit `error while mounting volume` ab: MiSTer einschalten, kurz warten, Projekt starten. Das gilt auch nach einem
+  Neustart des NAS.
+- **Im laufenden Betrieb** muss der MiSTer an sein, sobald du Favoriten ansiehst oder änderst. Suche und Best of
+  laufen auch ohne ihn.
 - **Cover auf dem Handy** werden im Browser gespeichert (Menü → Cover). Weil die Adresse `http://` ist, kann der
   Browser keine Offline-App daraus machen: die Seite selbst braucht also eine Verbindung zum NAS, die Bilder
   nicht mehr. Mit HTTPS (siehe ganz unten) ginge mehr.
@@ -92,7 +96,7 @@ Wichtig ist nur `data`: `index.json` (ROM-Index), `covers` (lässt sich notfalls
 
 ## Fehlersuche
 
-**Im Protokoll steht `mount error` / der Container startet nicht.** Das Einhängen der MiSTer-Karte schlägt fehl.
+**`error while mounting volume` oder `mount error` / der Container startet nicht.** Das Einhängen der MiSTer-Karte schlägt fehl.
 Prüfen: MiSTer an? Kennwort richtig? Bei `operation not supported` passt die SMB-Version nicht: In der Vorlage steht in der Zeile `o:` schon
 `vers=2.1`; alternativ `vers=3.0`. Nach jeder Änderung an `o:` auch das Laufwerk umbenennen (z. B. `mister-sd2`, an beiden Stellen), sonst behält Docker die alten Einstellungen. Dann das Projekt neu erstellen. Hilft auch das nicht,
 den MiSTer-Ordner stattdessen in DSM einhängen: *File Station → Extras → Remote-Verbindung → CIFS-Ordner* und

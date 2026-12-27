@@ -350,6 +350,133 @@ html[data-theme=modern-glas] #message, html[data-theme=modern-glas] dialog { bac
 html[data-theme=modern-glas] dialog h2 { background:#ffffff14; }
 html[data-theme=modern-glas] input[type=checkbox]:checked { box-shadow:inset 0 0 0 3px #14142a; }
 
+/* ---------------------------------------------------------------- Aurora: Glasflaechen, wandernde Farbwolken, Neon-Zeichnungen
+   Baut auf den modernen Formen oben auf (der Name beginnt mit "modern"). */
+.aurora, .neon { display:none; }
+html[data-theme=modern-aurora] {
+  color-scheme:dark;
+  --night:#0b0b16; --screen:#0f0f1d; --screen-light:#ffffff14; --cave:#07070f; --rock:#07070f;
+  --hull:#ffffff0b; --hull-light:#ffffff2a; --hull-dark:#00000040;
+  --steel:#ffffff0b; --steel-light:#ffffff14; --steel-dark:#00000040;
+  --plank:#ffffff20; --plank-dark:#00000040;
+  --text:#f3f4fc; --muted:#9a9dbb; --hover:#8b6cff29; --line:#ffffff17; --warn:#ffc46b;
+  --orange:#8b6cff; --orange-dark:#5b43c4; --red:#ff7a8a; --green:#22e0bd; --cyan:#b9a8ff;
+  --title-shadow:#000; --btn-hover:#ffffff26; --orange-hover:#a58cff; --green-dark:#17a88d; --green-hover:#5df0d4; --folder-hover:#ff9ae2;
+  --grad:linear-gradient(120deg, #8b6cff, #22e0bd); --ease:cubic-bezier(.2,.8,.2,1);
+  background:#07070f;
+}
+html[data-theme=modern-aurora] body { background:transparent; }
+
+html[data-theme=modern-aurora] .aurora { display:block; position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+html[data-theme=modern-aurora] .aurora i { position:absolute; width:75vmax; height:75vmax; border-radius:50%; will-change:transform; }
+html[data-theme=modern-aurora] .aurora i:nth-child(1) { left:-25vmax; top:-35vmax; background:radial-gradient(closest-side, rgb(124 92 255 / .38), transparent); animation:drift1 26s ease-in-out infinite alternate; }
+html[data-theme=modern-aurora] .aurora i:nth-child(2) { right:-30vmax; bottom:-35vmax; background:radial-gradient(closest-side, rgb(20 217 181 / .27), transparent); animation:drift2 32s ease-in-out infinite alternate; }
+html[data-theme=modern-aurora] .aurora i:nth-child(3) { left:30vw; top:20vh; width:50vmax; height:50vmax; background:radial-gradient(closest-side, rgb(255 92 205 / .16), transparent); animation:drift3 38s ease-in-out infinite alternate; }
+@keyframes drift1 { to { transform:translate(28vw, 22vh) scale(1.15); } }
+@keyframes drift2 { to { transform:translate(-30vw, -18vh) scale(1.25); } }
+@keyframes drift3 { to { transform:translate(-26vw, -22vh) scale(.8); } }
+
+/* Kopfzeile mit drehender Kugel und schimmerndem Titel */
+html[data-theme=modern-aurora] header { margin:12px 12px 0; padding:10px 18px; background:var(--hull); border:1px solid var(--line); border-radius:22px; }
+html[data-theme=modern-aurora] h1 {
+  background:linear-gradient(100deg, #fff 20%, #b9a8ff 40%, #7ff0da 55%, #fff 75%); background-size:250% 100%;
+  -webkit-background-clip:text; background-clip:text; color:transparent; animation:shine 9s linear infinite;
+}
+html[data-theme=modern-aurora] h1::before {
+  content:""; display:inline-block; width:22px; height:22px; margin-right:10px; vertical-align:-3px; border-radius:50%;
+  background:conic-gradient(#8b6cff, #22e0bd, #ff6bd6, #8b6cff); -webkit-mask:radial-gradient(circle, transparent 0 4px, #000 4.5px);
+  mask:radial-gradient(circle, transparent 0 4px, #000 4.5px); animation:spin 7s linear infinite;
+}
+@keyframes shine { to { background-position:-250% 0; } }
+@keyframes spin { to { rotate:1turn; } }
+html[data-theme=modern-aurora] h2 { color:var(--text); }
+html[data-theme=modern-aurora] main { padding:12px; gap:12px; }
+html[data-theme=modern-aurora] section { border-radius:22px; background:var(--hull); box-shadow:inset 0 1px 0 #ffffff0f; }
+html[data-theme=modern-aurora] .list { border-radius:16px; background:#07070f8c; }
+
+/* Knoepfe und Felder als Pillen */
+html[data-theme=modern-aurora] button { border-radius:999px; transition:background .2s, border-color .2s, translate .2s var(--ease), box-shadow .25s, opacity .2s; }
+html[data-theme=modern-aurora] button:hover:not(:disabled) { translate:0 -1px; border-color:#ffffff3d; }
+html[data-theme=modern-aurora] button.primary, html[data-theme=modern-aurora] .views button[aria-pressed=true],
+html[data-theme=modern-aurora] .tabs button[aria-pressed=true], html[data-theme=modern-aurora] #paneNav button[aria-pressed=true] { background:var(--grad); color:#06101a; border-color:transparent; }
+html[data-theme=modern-aurora] button.primary:hover:not(:disabled), html[data-theme=modern-aurora] .views button[aria-pressed=true]:hover,
+html[data-theme=modern-aurora] .tabs button[aria-pressed=true]:hover { background:var(--grad); color:#06101a; box-shadow:0 8px 28px rgb(139 108 255 / .5); }
+html[data-theme=modern-aurora] button.play:hover:not(:disabled) { box-shadow:0 8px 24px rgb(34 224 189 / .45); }
+html[data-theme=modern-aurora] input[type=search], html[data-theme=modern-aurora] input[type=text], html[data-theme=modern-aurora] select {
+  border-radius:999px; background:#ffffff0d; transition:border-color .2s, box-shadow .25s;
+}
+html[data-theme=modern-aurora] input:focus, html[data-theme=modern-aurora] select:focus { outline:none; border-color:#8b6cff; box-shadow:0 0 0 4px rgb(139 108 255 / .25); }
+html[data-theme=modern-aurora] select option { background:#14142a; color:#f3f4fc; }
+html[data-theme=modern-aurora] input[type=checkbox]:checked { background:var(--grad); border-color:transparent; }
+html[data-theme=modern-aurora] :focus-visible { outline:2px solid var(--green); }
+
+/* Liste und Kacheln */
+html[data-theme=modern-aurora] .row { transition:background .2s; }
+html[data-theme=modern-aurora] .row:hover { background:linear-gradient(90deg, rgb(139 108 255 / .18), rgb(34 224 189 / .06)); }
+html[data-theme=modern-aurora] .row:has(input:checked) { background:rgb(139 108 255 / .16); }
+html[data-theme=modern-aurora] .tile, html[data-theme=modern-aurora] button.system {
+  position:relative; border:1px solid var(--line); border-radius:18px; background:var(--hull);
+  transform:perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:transform .18s ease-out, translate .25s var(--ease), border-color .25s, box-shadow .3s, background .25s;
+}
+html[data-theme=modern-aurora] .tile:not(.absent):hover, html[data-theme=modern-aurora] button.system:hover:not(:disabled) {
+  translate:0 -4px; background:var(--screen-light); border-color:rgb(160 140 255 / .55);
+  box-shadow:0 18px 40px rgb(0 0 0 / .45), 0 0 28px rgb(139 108 255 / .25);
+}
+html[data-theme=modern-aurora] .tile::after, html[data-theme=modern-aurora] button.system::after {
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .3s;
+  background:radial-gradient(220px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / .13), transparent 70%);
+}
+html[data-theme=modern-aurora] .tile:not(.absent):hover::after, html[data-theme=modern-aurora] button.system:hover::after { opacity:1; }
+html[data-theme=modern-aurora] .tile:has(input:checked) { border-color:var(--green); box-shadow:0 0 24px rgb(34 224 189 / .3); }
+html[data-theme=modern-aurora] .tile .cover img.ready { animation:fade .5s backwards; }
+html[data-theme=modern-aurora] .grid { gap:12px; padding:8px; }
+@keyframes fade { from { opacity:0; } }
+
+/* Systemauswahl: Neon-Zeichnungen statt Fotos. Die Linien ziehen sich selbst, beim Ueberfahren laeuft Strom hindurch. */
+html[data-theme=modern-aurora] button.system.drawn img, html[data-theme=modern-aurora] button.system.drawn .nopic,
+html[data-theme=modern-aurora] .source.photos { display:none; }
+html[data-theme=modern-aurora] .neon { position:relative; display:block; width:100%; height:104px; }
+html[data-theme=modern-aurora] .neon::after { content:""; position:absolute; left:18%; right:18%; bottom:0; height:10px; border-radius:50%; background:var(--c); filter:blur(12px); opacity:.35; transition:opacity .3s, left .3s, right .3s; }
+.neon svg { position:relative; z-index:1; width:100%; height:100%; overflow:visible; fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 4px var(--c)); transition:scale .35s var(--ease), translate .35s var(--ease), filter .3s; }
+.neon .lines { stroke:var(--c); }
+.neon .spark { stroke:#fff; opacity:0; transition:opacity .25s; }
+.neon .spark * { stroke-dasharray:7 93; }
+html[data-theme=modern-aurora] .enter .neon .lines * { stroke-dasharray:100; animation:trace 1.5s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 60ms + .15s); }
+html[data-theme=modern-aurora] button.system:hover svg, html[data-theme=modern-aurora] button.system:focus-visible svg { scale:1.07; translate:0 -3px; filter:drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 14px var(--c)); }
+html[data-theme=modern-aurora] button.system:hover .neon::after { left:8%; right:8%; opacity:.6; }
+html[data-theme=modern-aurora] button.system:hover .spark, html[data-theme=modern-aurora] button.system:focus-visible .spark { opacity:.9; }
+html[data-theme=modern-aurora] button.system:hover .spark *, html[data-theme=modern-aurora] button.system:focus-visible .spark * { animation:current 1.9s linear infinite; }
+@keyframes trace { from { stroke-dashoffset:100; } }
+@keyframes current { to { stroke-dashoffset:-100; } }
+
+/* Auftritte */
+html[data-theme=modern-aurora] .enter .row, html[data-theme=modern-aurora] .enter .tile, html[data-theme=modern-aurora] .enter button.system {
+  animation:rise .55s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 28ms);
+}
+@keyframes rise { from { opacity:0; translate:0 18px; } }
+@keyframes pop { from { opacity:0; scale:.93; translate:0 24px; } }
+html[data-theme=modern-aurora] .tray { animation:rise .45s var(--ease) backwards; }
+html[data-theme=modern-aurora] .job::before { content:""; width:14px; height:14px; border-radius:50%; border:2px solid var(--line); border-top-color:var(--green); animation:spin .9s linear infinite; }
+html[data-theme=modern-aurora] #message { background:#16162af0; border:1px solid rgb(34 224 189 / .45); border-radius:18px; animation:pop .4s var(--ease) backwards; }
+html[data-theme=modern-aurora] dialog { background:#10101f; border-radius:28px; box-shadow:0 40px 120px rgb(0 0 0 / .7), 0 0 80px rgb(139 108 255 / .18); }
+html[data-theme=modern-aurora] dialog[open] { animation:pop .42s var(--ease) backwards; }
+html[data-theme=modern-aurora] dialog::backdrop { background:rgb(4 4 10 / .72); backdrop-filter:blur(9px); }
+html[data-theme=modern-aurora] dialog h2 { background:#ffffff0d; }
+
+@media (max-width: 800px), (hover: none) and (max-width: 1100px) {
+  html[data-theme=modern-aurora] header { margin:6px 6px 0; border-radius:16px; }
+  html[data-theme=modern-aurora] h1::before { width:16px; height:16px; margin-right:7px; vertical-align:-2px; }
+  html[data-theme=modern-aurora] section { border-radius:16px; }
+  html[data-theme=modern-aurora] .neon { height:80px; }
+  html[data-theme=modern-aurora] .grid { gap:8px; padding:4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme=modern-aurora] *, html[data-theme=modern-aurora] *::before, html[data-theme=modern-aurora] *::after {
+    animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
+  }
+}
+
 /* ---------------------------------------------------------------- Handy
    Am Computer ändert sich nichts: die Werkzeugleiste bleibt Teil der Kopfzeile, Menü und untere Leiste sind unsichtbar. */
 .headtools { display:contents; }

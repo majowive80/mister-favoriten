@@ -15,6 +15,7 @@
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || ""; } catch {}</script>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header>
   <h1 data-en="MiSTer Favorites">MiSTer-Favoriten</h1>
   <button id="menuBtn" aria-expanded="false" aria-controls="headTools" data-en="Menu">Menü</button>
@@ -125,11 +126,90 @@ let lastTarget = "";
 function stored(key) { try { return localStorage.getItem(key) || ""; } catch { return ""; } }
 function store(key, value) { try { localStorage.setItem(key, value); } catch {} }
 const THEMES = [["", "Super Metroid"], ["mario", "Super Mario"], ["neogeo", "Neo Geo"], ["gameboy", "Game Boy"],
-  ["nes", "NES"], ["megadrive", "Mega Drive"], ["neon", "Neon"],
+  ["nes", "NES"], ["megadrive", "Mega Drive"], ["neon", "Neon"], ["modern-aurora", "Aurora"],
   ["modern-dunkel", t("Modern Dunkel", "Modern Dark")], ["modern-hell", t("Modern Hell", "Modern Light")], ["modern-glas", t("Modern Glas", "Modern Glass")]];
 $("theme").replaceChildren(...THEMES.map(([id, name]) => new Option(name, id)));
 $("theme").value = THEMES.some(([id]) => id === stored("theme")) ? stored("theme") : "";
 $("theme").onchange = () => { store("theme", $("theme").value); document.documentElement.dataset.theme = $("theme").value; };
+
+// ---------------------------------------------------------------- Skin „Aurora“: Bewegung
+const AURORA = "modern-aurora";
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+// Eigene Linienzeichnungen der Systeme: [Leuchtfarbe, SVG-Formen]
+const ART = {
+  snes: ["#b49bff", '<path d="M16 60Q18 38 40 32H120Q142 38 144 60V70Q144 80 130 80H30Q16 80 16 70Z"/><path d="M16 60Q80 52 144 60"/><path d="M48 33Q46 48 56 50H104Q114 48 112 33"/><rect x="58" y="36" width="44" height="7" rx="3"/><ellipse cx="34" cy="48" rx="8" ry="5"/><ellipse cx="126" cy="48" rx="8" ry="5"/><rect x="68" y="55" width="24" height="5" rx="2"/><rect x="48" y="66" width="22" height="8" rx="4"/><rect x="90" y="66" width="22" height="8" rx="4"/>'],
+  n64: ["#6ee76e", '<path d="M14 66Q18 40 46 36H114Q142 40 146 66V74Q146 80 138 80H22Q14 80 14 74Z"/><rect x="62" y="28" width="36" height="8" rx="2"/><path d="M58 44H102L108 56H52Z"/><path d="M34 42L28 58M126 42L132 58"/><circle cx="44" cy="70" r="4"/><circle cx="68" cy="70" r="4"/><circle cx="92" cy="70" r="4"/><circle cx="116" cy="70" r="4"/>'],
+  nes: ["#ff6b6b", '<path d="M18 40H142V74Q142 78 138 78H22Q18 78 18 74Z"/><path d="M28 40V28H132V40"/><rect x="36" y="46" width="52" height="20" rx="2"/><path d="M18 56H36M88 56H142"/><path d="M100 44V70M108 44V70M116 44V70M124 44V70"/><rect x="28" y="70" width="12" height="4" rx="1"/><rect x="44" y="70" width="12" height="4" rx="1"/>'],
+  megadrive: ["#4fc3ff", '<path d="M14 52Q14 44 24 42L40 30H120L136 42Q146 44 146 52V70Q146 76 138 76H22Q14 76 14 70Z"/><ellipse cx="70" cy="44" rx="34" ry="11"/><ellipse cx="70" cy="44" rx="21" ry="6"/><path d="M58 44H82"/><path d="M14 61H146"/><rect x="108" y="66" width="13" height="5" rx="2"/><rect x="126" y="66" width="12" height="5" rx="2"/><path d="M24 69H46M30 66V72"/>'],
+  megacd: ["#5fd8ff", '<rect x="16" y="58" width="128" height="24" rx="5"/><path d="M26 58L36 36H124L134 58"/><ellipse cx="74" cy="46" rx="26" ry="8"/><ellipse cx="74" cy="46" rx="8" ry="3"/><path d="M30 70H98"/><circle cx="116" cy="70" r="3"/><circle cx="130" cy="70" r="3"/>'],
+  "32x": ["#ff8a5c", '<path d="M20 66Q20 59 32 58H128Q140 59 140 66V76Q140 80 134 80H26Q20 80 20 76Z"/><path d="M50 58V46Q38 44 38 36Q42 24 80 24Q118 24 122 36Q122 44 110 46V58"/><ellipse cx="80" cy="33" rx="28" ry="6"/><path d="M64 33H96"/><path d="M56 46H70M90 46H104M56 52H70M90 52H104"/>'],
+  sms: ["#ff5d73", '<path d="M12 64L34 36H126L148 64V72Q148 76 142 76H18Q12 76 12 72Z"/><path d="M12 64H148"/><path d="M58 36L54 50H106L102 36"/><path d="M66 43H94"/><path d="M40 54L34 64M120 54L126 64"/><rect x="26" y="67" width="20" height="5" rx="2"/><rect x="114" y="67" width="20" height="5" rx="2"/><path d="M64 70H96"/>'],
+  gameboy: ["#a8e063", '<path d="M54 8H106Q110 8 110 12V74Q110 88 94 88H54Q50 88 50 84V12Q50 8 54 8Z"/><rect x="58" y="16" width="44" height="34" rx="3"/><rect x="66" y="22" width="28" height="22"/><path d="M64 62H76M70 56V68"/><circle cx="96" cy="60" r="4"/><circle cx="86" cy="66" r="4"/><path d="M70 78L76 75M82 78L88 75"/>'],
+  gbc: ["#22e0bd", '<path d="M56 10H104Q108 10 108 14V72Q108 88 80 88Q52 88 52 72V14Q52 10 56 10Z"/><rect x="60" y="18" width="40" height="34" rx="6"/><rect x="66" y="24" width="28" height="22"/><path d="M62 64H74M68 58V70"/><circle cx="96" cy="62" r="4.5"/><circle cx="85" cy="68" r="4.5"/><path d="M73 78H79M83 78H89"/>'],
+  gba: ["#9d7bff", '<path d="M22 32Q26 24 40 24H120Q134 24 138 32L146 58Q146 74 130 74H30Q14 74 14 58Z"/><rect x="48" y="30" width="64" height="40" rx="4"/><rect x="56" y="36" width="48" height="28"/><path d="M24 46H40M32 38V54"/><circle cx="136" cy="44" r="4.5"/><circle cx="124" cy="50" r="4.5"/><path d="M26 62H36M26 67H36"/>'],
+  psx: ["#6ea8ff", '<rect x="22" y="24" width="116" height="58" rx="8"/><circle cx="80" cy="48" r="20"/><circle cx="80" cy="48" r="5"/><circle cx="40" cy="40" r="7"/><circle cx="120" cy="40" r="7"/><rect x="36" y="54" width="8" height="8" rx="2"/><rect x="42" y="72" width="28" height="10" rx="2"/><rect x="90" y="72" width="28" height="10" rx="2"/><path d="M22 68H138"/>'],
+  saturn: ["#7f9cff", '<path d="M16 50Q16 36 34 33H126Q144 36 144 50V68Q144 76 134 76H26Q16 76 16 68Z"/><ellipse cx="80" cy="47" rx="34" ry="11"/><path d="M62 37H98"/><path d="M16 60H144"/><circle cx="36" cy="68" r="4"/><circle cx="124" cy="68" r="4"/><rect x="62" y="66" width="36" height="5" rx="2"/>'],
+  neogeo: ["#ff5d73", '<path d="M10 56L22 40H138L150 56V72Q150 76 144 76H16Q10 76 10 72Z"/><path d="M10 56H150"/><path d="M44 40V20H116V40M54 20V14H106V20"/><path d="M54 30H106"/><rect x="22" y="62" width="22" height="7" rx="2"/><circle cx="120" cy="66" r="3"/><circle cx="132" cy="66" r="3"/><path d="M58 66H102"/>'],
+  neogeocd: ["#ff7ab8", '<path d="M14 52Q14 44 26 42H134Q146 44 146 52V72Q146 78 138 78H22Q14 78 14 72Z"/><ellipse cx="70" cy="50" rx="34" ry="11"/><circle cx="70" cy="50" r="5"/><path d="M126 46V26"/><circle cx="126" cy="21" r="6"/><path d="M14 64H146"/><rect x="28" y="69" width="20" height="5" rx="2"/><circle cx="116" cy="71" r="3"/><circle cx="130" cy="71" r="3"/>'],
+  tgfx16: ["#ffc857", '<rect x="44" y="40" width="72" height="42" rx="6"/><path d="M54 40V34H106V40"/><rect x="66" y="14" width="28" height="20" rx="2"/><path d="M72 20H88M72 26H88"/><path d="M56 54H104M56 61H104M56 68H92"/><circle cx="102" cy="71" r="4"/>'],
+  tgfx16cd: ["#ffb36b", '<rect x="12" y="58" width="136" height="22" rx="5"/><rect x="20" y="36" width="48" height="22" rx="4"/><path d="M30 36V30H58V36M28 47H60"/><ellipse cx="108" cy="58" rx="30" ry="5"/><circle cx="108" cy="38" r="19"/><circle cx="108" cy="38" r="5"/><path d="M26 69H62"/><circle cx="132" cy="69" r="3"/>'],
+  vectrex: ["#8ff0ff", '<path d="M46 8H114Q118 8 118 12V74H42V12Q42 8 46 8Z"/><rect x="52" y="16" width="56" height="50" rx="3"/><path d="M80 26L94 54L80 47L66 54Z"/><path d="M34 74H126V86Q126 90 120 90H40Q34 90 34 86Z"/><circle cx="50" cy="82" r="3"/><circle cx="92" cy="82" r="2.5"/><circle cx="102" cy="82" r="2.5"/><circle cx="112" cy="82" r="2.5"/>'],
+  c64: ["#e7c08a", '<path d="M14 72L28 30H132L146 72V76Q146 80 140 80H20Q14 80 14 76Z"/><path d="M32 36H128M32 40H128"/><path d="M34 48H112L117 72H29Z"/><path d="M33 54H113M32 60H115M30 66H116"/><path d="M48 48L46 66M64 48L63 66M80 48V66M96 48L97 66"/><rect x="123" y="48" width="13" height="24" rx="2"/><path d="M123 54H136M123 60H136M123 66H136"/><path d="M52 76H104"/>'],
+  amiga500: ["#ff9ec4", '<path d="M10 58L20 40H140L150 58V74Q150 78 144 78H16Q10 78 10 74Z"/><path d="M10 52H146"/><path d="M24 58H106M22 64H108M22 70H108"/><path d="M40 58L38 70M58 58L57 70M76 58V70M92 58L93 70"/><rect x="116" y="57" width="28" height="16" rx="2"/><path d="M125 57V73M135 57V73"/><rect x="94" y="10" width="30" height="30" rx="3"/><rect x="101" y="10" width="15" height="10" rx="1"/><path d="M101 28H117M101 34H117"/><path d="M24 45H62"/>'],
+  amigacd32: ["#22e0bd", '<path d="M14 58Q14 50 26 49H134Q146 50 146 58V72Q146 78 138 78H22Q14 78 14 72Z"/><path d="M44 49L50 40H110L116 49"/><circle cx="80" cy="24" r="14"/><circle cx="80" cy="24" r="4"/><path d="M70 16Q75 12 82 12"/><path d="M14 64H146"/><circle cx="30" cy="71" r="3"/><circle cx="42" cy="71" r="3"/><rect x="104" y="68" width="28" height="6" rx="2"/>'],
+  x68000: ["#e08bff", '<rect x="42" y="18" width="30" height="64" rx="5"/><rect x="88" y="18" width="30" height="64" rx="5"/><path d="M52 18V11Q52 7 58 7H102Q108 7 108 11V18"/><path d="M72 70H88M72 76H88"/><path d="M94 30H112M94 40H112M94 46H104"/><path d="M48 28H66M48 34H66"/><circle cx="57" cy="70" r="3"/><path d="M34 88H126"/>'],
+  atari2600: ["#ffa94d", '<path d="M16 58L32 34H128L144 58V76Q144 80 138 80H22Q16 80 16 76Z"/><path d="M16 58H144M16 66H144M16 72H144"/><path d="M44 42H60M100 42H116M44 48H60M100 48H116"/><rect x="66" y="40" width="28" height="12" rx="2"/><path d="M28 50V42M36 50V42M124 50V42M132 50V42"/>'],
+  atari5200: ["#ffd166", '<path d="M10 70L24 30H136L150 70V76Q150 80 144 80H16Q10 80 10 76Z"/><path d="M10 70H150"/><rect x="50" y="38" width="60" height="10" rx="3"/><path d="M28 56H132"/><path d="M36 30V24H124V30"/><rect x="34" y="60" width="16" height="5" rx="2"/><rect x="110" y="60" width="16" height="5" rx="2"/><path d="M62 75H98"/>'],
+  atari7800: ["#ff8fa3", '<path d="M18 60L28 34H132L142 60V76Q142 80 136 80H24Q18 80 18 76Z"/><path d="M18 60H142"/><path d="M40 34L34 60M120 34L126 60"/><rect x="58" y="40" width="44" height="12" rx="2"/><rect x="30" y="66" width="16" height="7" rx="2"/><rect x="52" y="66" width="16" height="7" rx="2"/><rect x="92" y="66" width="16" height="7" rx="2"/><rect x="114" y="66" width="16" height="7" rx="2"/>'],
+  lynx: ["#ffe066", '<path d="M26 26H134Q152 30 152 50Q152 70 134 74H26Q8 70 8 50Q8 30 26 26Z"/><rect x="48" y="32" width="64" height="36" rx="3"/><rect x="56" y="37" width="48" height="26"/><path d="M20 50H38M29 41V59"/><circle cx="130" cy="44" r="4"/><circle cx="140" cy="56" r="4"/><circle cx="122" cy="60" r="2.5"/>'],
+  jaguar: ["#ff4d4d", '<path d="M14 68Q18 40 56 36H104Q142 40 146 68Q146 78 132 78H28Q14 78 14 68Z"/><path d="M62 36V28H98V36"/><path d="M28 62Q36 46 60 44M132 62Q124 46 100 44"/><path d="M70 48L60 68M82 48L72 68M94 48L84 68"/><rect x="30" y="68" width="18" height="5" rx="2"/><rect x="112" y="68" width="18" height="5" rx="2"/>'],
+  coleco: ["#7fd1ff", '<path d="M14 50H146V76Q146 80 140 80H20Q14 80 14 76Z"/><path d="M20 50V32H140V50"/><rect x="28" y="36" width="26" height="40" rx="3"/><rect x="106" y="36" width="26" height="40" rx="3"/><circle cx="41" cy="44" r="4"/><circle cx="119" cy="44" r="4"/><path d="M34 56H48M34 62H48M34 68H48M112 56H126M112 62H126M112 68H126"/><rect x="62" y="40" width="36" height="10" rx="2"/><path d="M64 62H96M64 70H96"/>'],
+  intellivision: ["#d9b38c", '<rect x="12" y="38" width="136" height="42" rx="4"/><path d="M12 38L24 28H136L148 38"/><rect x="22" y="44" width="30" height="30" rx="3"/><rect x="108" y="44" width="30" height="30" rx="3"/><circle cx="37" cy="64" r="7"/><circle cx="123" cy="64" r="7"/><path d="M30 49H44M30 53H44M116 49H130M116 53H130"/><rect x="62" y="46" width="36" height="12" rx="2"/><path d="M62 66H98M62 72H98"/>'],
+  odyssey2: ["#b6ff5c", '<path d="M12 72L24 30H136L148 72V76Q148 80 142 80H18Q12 80 12 76Z"/><rect x="50" y="36" width="60" height="9" rx="2"/><path d="M32 52H128L132 70H28Z"/><path d="M31 58H129M30 64H131"/><path d="M46 52L44 70M62 52L61 70M80 52V70M98 52L99 70M114 52L116 70"/>'],
+  sg1000: ["#8ab4ff", '<path d="M16 46Q16 40 24 40H136Q144 40 144 46V74Q144 78 138 78H22Q16 78 16 74Z"/><path d="M52 40V30H108V40"/><path d="M62 35H98"/><path d="M16 64H144"/><rect x="28" y="48" width="30" height="8" rx="2"/><circle cx="120" cy="52" r="5"/><rect x="66" y="68" width="28" height="6" rx="2"/><path d="M28 71H48"/>'],
+  gamegear: ["#4dd2ff", '<rect x="10" y="24" width="140" height="54" rx="20"/><rect x="46" y="30" width="68" height="42" rx="3"/><rect x="56" y="36" width="48" height="30"/><path d="M20 48H38M29 39V57"/><circle cx="128" cy="52" r="4.5"/><circle cx="138" cy="44" r="4.5"/><circle cx="126" cy="38" r="2"/><path d="M122 66H136M124 70H134"/>'],
+  wonderswan: ["#c9d1ff", '<rect x="14" y="24" width="132" height="52" rx="10"/><rect x="50" y="32" width="66" height="36" rx="2"/><rect x="57" y="37" width="52" height="26"/><path d="M29 32L35 38L29 44L23 38Z"/><path d="M29 54L35 60L29 66L23 60Z"/><circle cx="134" cy="52" r="4"/><circle cx="127" cy="64" r="4"/><path d="M124 32H138"/>'],
+  wonderswancolor: ["#ff6bd6", '<path d="M22 22H138Q148 24 148 34V66Q148 76 138 78H22Q12 76 12 66V34Q12 24 22 22Z"/><rect x="48" y="30" width="70" height="40" rx="6"/><rect x="56" y="36" width="54" height="28"/><circle cx="30" cy="36" r="4"/><circle cx="23" cy="44" r="4"/><circle cx="37" cy="44" r="4"/><circle cx="30" cy="52" r="4"/><circle cx="30" cy="66" r="4"/><circle cx="136" cy="52" r="4"/><circle cx="130" cy="64" r="4"/>'],
+  pokemonmini: ["#ffd93d", '<path d="M56 22H104Q116 24 116 36V66Q116 84 96 84H64Q44 84 44 66V36Q44 24 56 22Z"/><path d="M70 22V14H90V22"/><rect x="58" y="30" width="44" height="28" rx="3"/><rect x="65" y="35" width="30" height="18"/><path d="M56 68H68M62 62V74"/><circle cx="98" cy="65" r="4"/><circle cx="90" cy="73" r="4"/>'],
+  cdi: ["#9fe8ff", '<rect x="12" y="46" width="136" height="30" rx="3"/><path d="M20 46V38H140V46"/><rect x="26" y="54" width="56" height="6" rx="2"/><path d="M26 68H60"/><rect x="92" y="52" width="46" height="14" rx="2"/><path d="M100 59H112M118 59H130"/><circle cx="80" cy="22" r="13"/><circle cx="80" cy="22" r="4"/><path d="M26 76V80M134 76V80"/>']
+};
+// Nur im Skin sichtbar (siehe style.css); ohne Zeichnung bleibt das Foto.
+function neon(id) {
+  if (!ART[id]) return null;
+  const [color, shapes] = ART[id];
+  const box = el("span", {className: "neon"});
+  box.style.setProperty("--c", color);
+  box.innerHTML = `<svg viewBox="0 0 160 96" aria-hidden="true"><g class="lines">${shapes}</g><g class="spark">${shapes}</g></svg>`;  // nur eigene Konstanten
+  box.querySelectorAll("g > *").forEach(shape => shape.setAttribute("pathLength", 100));
+  return box;
+}
+
+// Einträge steigen nur ein, wenn sich wirklich etwas anderes zeigt, nicht bei jedem Neuzeichnen.
+const lastShown = new WeakMap();
+function rise(box, ...key) {
+  const fresh = lastShown.get(box) !== key.join("|");
+  lastShown.set(box, key.join("|"));
+  box.classList.toggle("enter", fresh);
+  if (fresh) box.querySelectorAll(".row, .tile, button.system").forEach((node, i) => node.style.setProperty("--i", Math.min(i, 16)));
+}
+
+// Kacheln neigen sich zur Maus und bekommen einen Lichtfleck.
+let tilted = null;
+const level = () => { for (const name of ["--rx", "--ry"]) tilted?.style.removeProperty(name); tilted = null; };
+document.addEventListener("pointermove", e => {
+  const node = document.documentElement.dataset.theme === AURORA && e.pointerType === "mouse" && !calm.matches
+    ? e.target.closest(".tile:not(.absent), button.system") : null;
+  if (node !== tilted) level();
+  if (!node) return;
+  tilted = node;
+  const r = node.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  node.style.setProperty("--rx", (0.5 - y) * 8 + "deg");
+  node.style.setProperty("--ry", (x - 0.5) * 8 + "deg");
+  node.style.setProperty("--gx", x * 100 + "%");
+  node.style.setProperty("--gy", y * 100 + "%");
+});
+document.documentElement.addEventListener("pointerleave", level);
 let view = stored("view") === "tiles" ? "tiles" : "list";
 
 function el(tag, props = {}, ...children) {
@@ -558,6 +638,7 @@ function renderSearch(top = $("results").scrollTop) {
   }
   if (!data.hits.length) rows.push(note(t("Nichts gefunden.", "Nothing found.")));
   $("results").replaceChildren(...rows);
+  rise($("results"), "search", $("query").value.trim(), genre, system, view);
   $("results").scrollTop = top;
 }
 let listing = null;  // zuletzt geladene Best-of-Liste
@@ -612,6 +693,7 @@ function renderBest() {
   const source = el("div", {className: "empty source"},
     t(`${have} von ${entries.length} in deiner Sammlung. ${listing.source}.`, `${have} of ${entries.length} in your collection. ${listing.source}.`));
   $("results").replaceChildren(source, ...grid(entries.map(card)));
+  rise($("results"), "best", $("bestSystem").value, $("bestGenre").value, view);
   $("bestAll").disabled = !have;
 }
 
@@ -660,16 +742,18 @@ function showSystems() {
   const list = Object.values(systems).filter(s => s.count).sort((a, b) => a.label.localeCompare(b.label, LOCALE));
   if (!list.length) return $("results").replaceChildren(note(t("Noch keine ROMs eingelesen.", "No ROMs read yet.")));
   const card = system => {
-    const button = el("button", {type: "button", className: "system"},
-      system.picture ? el("img", {src: system.picture, alt: ""}) : el("span", {className: "nopic", textContent: system.label}),
+    const art = neon(system.id);
+    const button = el("button", {type: "button", className: art ? "system drawn" : "system"},
+      art, system.picture ? el("img", {src: system.picture, alt: ""}) : el("span", {className: "nopic", textContent: system.label}),
       el("span", {textContent: system.label}),
       el("span", {className: "muted", textContent: `${num(system.games)} ${system.games === 1 ? t("Spiel", "game") : t("Spiele", "games")}`}));
     button.onclick = () => openSystem(system.id);
     return button;
   };
-  const credit = el("div", {className: "empty source"}, t("Fotos: Evan-Amos u. a., Wikimedia Commons. ", "Photos: Evan-Amos and others, Wikimedia Commons. "),
+  const credit = el("div", {className: "empty source photos"}, t("Fotos: Evan-Amos u. a., Wikimedia Commons. ", "Photos: Evan-Amos and others, Wikimedia Commons. "),
     el("a", {href: "/systembilder/QUELLEN.md", target: "_blank", textContent: t("Quellen und Lizenzen", "Sources and licences")}));
   $("results").replaceChildren(note(t("System wählen, um alle Spiele zu sehen.", "Choose a system to see all its games.")), el("div", {className: "systems"}, ...list.map(card)), credit);
+  rise($("results"), "systems");
 }
 
 function openSystem(id) {
@@ -718,6 +802,7 @@ function renderShelf(top = $("results").scrollTop) {
   more.hidden = shelf.hits.length >= shelf.total;
   $("results").replaceChildren(el("div", {className: "empty source", textContent: info.join(" · ") + "."}), cards, more,
     ...(shelf.total ? [] : [note(t("Nichts gefunden.", "Nothing found."))]));
+  rise($("results"), "shelf", shelf.key, view);
   $("results").scrollTop = top;
   nearEnd.disconnect();
   if (!more.hidden) nearEnd.observe(more);
@@ -896,6 +981,7 @@ function showFavorites() {
   const rows = [];
   renderNode(tree, 0, rows);
   $("favorites").replaceChildren(...(rows.length ? rows : [el("div", {className: "empty", textContent: t("Noch keine Favoriten.", "No favorites yet.")})]));
+  rise($("favorites"), view);
   const count = allEntries().filter(e => !e.folders).length;
   $("favCount").textContent = count ? `(${count})` : "";
 }
