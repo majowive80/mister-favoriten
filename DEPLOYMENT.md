@@ -20,7 +20,7 @@ Phone / PC ──HTTP:5055──▶ NAS: container "mister-favoriten" ──SMB�
   applies after a restart of the NAS.
 - **While it is running**, the MiSTer must be on whenever you view or change favorites. Search and Best of also work
   without it.
-- **Covers on the phone** are stored in the browser (menu → Cover). Because the address is `http://`, the browser
+- **Covers on the phone** are stored in the browser (menu → Settings → Save covers on this device). Because the address is `http://`, the browser
   cannot turn the page into an offline app; the page needs the NAS, the pictures do not. An offline version
   (service worker) is not built in yet; it would need HTTPS (see the end).
 

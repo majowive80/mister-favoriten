@@ -3,6 +3,7 @@
 Aufruf:  python -m unittest test_mister_fav
 Nachbildung zum Ausprobieren der Oberfläche:  python test_mister_fav.py <zielordner>
 """
+import errno
 import io
 import json
 import os
@@ -838,6 +839,28 @@ class StartedFromCommandLineTest(Base):
             data=json.dumps({"items": [{"rel": ZELDA_DE, "name": "Kaputt"}]}).encode())
         with urllib.request.urlopen(request, timeout=10) as response:
             self.assertTrue(json.loads(response.read())["results"][0]["exists"])
+
+
+class ExplainTest(unittest.TestCase):
+    """Meldungen ohne Fachchinesisch."""
+
+    def setUp(self):
+        lang.set_language("de")
+
+    def test_network_error_on_the_card(self):
+        error = OSError(errno.EHOSTUNREACH, "Host is down", "/mister/_@Favorites")
+        text = mister_fav.explain(error, "/mister")
+        self.assertIn("MiSTer ist nicht erreichbar", text)
+        self.assertNotIn("Errno", text)
+
+    def test_missing_file_names_only_the_file(self):
+        error = OSError(errno.ENOENT, "No such file", "/mister/_@Favorites/Weg.mgl")
+        self.assertTrue(mister_fav.explain(error, "/mister").startswith("„Weg.mgl“ gibt es nicht mehr."))
+
+    def test_card_gone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            mister = Mister(Path(folder) / "weg", Path(folder) / "data")
+            self.assertRaisesRegex(FavError, "MiSTer ist nicht erreichbar", mister.require_online)
 
 
 if __name__ == "__main__":

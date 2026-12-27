@@ -5,6 +5,7 @@ liegt in server.py / ui.html.
 """
 import argparse
 import datetime
+import errno
 import html
 import json
 import os
@@ -49,6 +50,51 @@ REGION_POINTS = {"europe": {"europe": 50, "world": 40, "germany": 30, "usa": 20,
 
 class FavError(Exception):
     pass
+
+
+# Netzwerkfehler, die alle dasselbe heißen: der MiSTer ist weg (errno unter Linux, winerror unter Windows).
+GONE_ERRNO = {getattr(errno, name) for name in (
+    "EHOSTDOWN", "EHOSTUNREACH", "ENETUNREACH", "ENETDOWN", "ETIMEDOUT", "ECONNREFUSED", "ECONNRESET",
+    "ECONNABORTED", "ENOTCONN", "ESTALE", "EREMOTEIO", "EIO") if hasattr(errno, name)}
+GONE_WINDOWS = {53, 59, 64, 67, 121, 1203, 1222, 1231, 1232, 1236}
+
+
+def unreachable():
+    return tr("Der MiSTer ist nicht erreichbar. Ist er eingeschaltet und im Netzwerk? Kurz warten und nochmal versuchen.",
+              "Cannot reach the MiSTer. Is it switched on and connected to the network? Wait a moment and try again.")
+
+
+def explain(error, root=None):
+    """Aus „[Errno 112] Host is down: …“ wird ein Satz, der sagt, was los ist und was hilft."""
+    if not isinstance(error, OSError):
+        return str(error)
+    win = getattr(error, "winerror", None)
+    code = error.errno if win is None else None  # dieselbe Zahl heißt je nach System etwas anderes
+    path = str(error.filename or "")
+    card = not path or (root is not None and path.startswith(str(root)))
+    name = re.split(r"[\\/]+", path.rstrip("\\/"))[-1]
+    if card and (win in GONE_WINDOWS or code in GONE_ERRNO):
+        return unreachable()
+    if win in (32, 33):
+        return tr(f"„{name}“ wird gerade benutzt. Kurz warten und nochmal versuchen.",
+                  f"“{name}” is in use right now. Wait a moment and try again.")
+    if win in (5, 86, 1219, 1326) or code in (errno.EACCES, errno.EPERM):
+        if card:
+            return tr("Kein Zugriff auf die SD-Karte des MiSTer. Stimmen Benutzername und Kennwort der Netzwerkfreigabe?",
+                      "No access to the MiSTer's SD card. Are user name and password of the network share correct?")
+        return tr(f"Kein Zugriff auf {path}. Bitte die Berechtigungen prüfen.", f"No access to {path}. Please check the permissions.")
+    if win in (39, 112) or code == errno.ENOSPC:
+        return tr("Kein Platz mehr auf der SD-Karte.", "The SD card is full.") if card else \
+            tr("Kein Speicherplatz mehr auf diesem Rechner.", "No disk space left on this computer.")
+    if win == 19 or code == errno.EROFS:
+        return tr("Die SD-Karte ist schreibgeschützt.", "The SD card is write-protected.") if card else \
+            tr(f"{path} ist schreibgeschützt.", f"{path} is read-only.")
+    if name and (win in (2, 3) or code == errno.ENOENT):
+        return tr(f"„{name}“ gibt es nicht mehr. „Neu einlesen“ holt den aktuellen Stand.",
+                  f"“{name}” is not there any more. “Rescan” reads the current state.") if card else \
+            tr(f"Datei nicht gefunden: {path}", f"File not found: {path}")
+    text = error.strerror or str(error)
+    return tr(f"Das hat nicht geklappt: {text}", f"That did not work: {text}")
 
 
 class Exists(FavError):
@@ -134,9 +180,8 @@ def remote_post(url, payload, timeout=20):
         raise FavError(tr(f"MiSTer Remote meldet Fehler {error.code}: {detail}",
                           f"MiSTer Remote reports error {error.code}: {detail}"))
     except (urllib.error.URLError, OSError) as error:
-        reason = getattr(error, "reason", error)
-        raise FavError(tr(f"MiSTer Remote antwortet nicht. Ist der MiSTer an, und läuft MiSTer Remote? ({reason})",
-                          f"MiSTer Remote does not answer. Is the MiSTer on and MiSTer Remote running? ({reason})"))
+        raise FavError(tr("MiSTer Remote antwortet nicht. Ist der MiSTer an, und läuft MiSTer Remote darauf?",
+                          "MiSTer Remote does not answer. Is the MiSTer on and MiSTer Remote running on it?")) from error
 
 
 def load_systems(data):
@@ -191,7 +236,11 @@ def check_mister(root):
         with os.scandir(root) as entries:
             names = {entry.name.lower() for entry in entries}
     except OSError as error:
-        result["error"] = tr("Nicht erreichbar: ", "Not reachable: ") + str(error.strerror or error)
+        if getattr(error, "winerror", None) in (2, 3) or (getattr(error, "winerror", None) is None and error.errno == errno.ENOENT):
+            result["error"] = tr("Unter dieser Adresse ist nichts zu finden. Stimmen Name oder IP-Adresse, und ist der MiSTer an?",
+                                 "Nothing found at this address. Are name or IP address correct, and is the MiSTer on?")
+        else:
+            result["error"] = explain(error, root)
     else:
         if names & {FAVORITES.lower(), "_console", "games"}:
             result.update(ok=True, favorites=FAVORITES.lower() in names)
@@ -240,10 +289,18 @@ class Mister:
         return self.root / FAVORITES
 
     def require_online(self):
-        if not self.fav_root.is_dir():
-            if not looks_like_card(self.root):
-                raise FavError(tr("MiSTer nicht erreichbar: ", "MiSTer not reachable: ") + str(self.root))
-            self.fav_root.mkdir(exist_ok=True)  # auf einer frischen Karte gibt es den Ordner noch nicht
+        reason = unreachable()
+        try:
+            if self.fav_root.is_dir():
+                return
+            if looks_like_card(self.root):
+                self.fav_root.mkdir(exist_ok=True)  # auf einer frischen Karte gibt es den Ordner noch nicht
+                return
+        except OSError as error:
+            reason = explain(error, self.root)
+        if str(self.root).startswith("\\\\"):  # am PC hilft die Adresse weiter, im Container ist sie nur ein Ordnername
+            reason += tr(f" Adresse: {self.root} (unter „Einstellungen“ änderbar).", f" Address: {self.root} (change it under “Settings”).")
+        raise FavError(reason)
 
     # ---------------------------------------------------------------- Einstellungen
 
@@ -1033,7 +1090,7 @@ def main(argv=None):
             print(tr(f"{done['files']} Favoriten und {done['folders']} Ordner gelöscht. Sicherung: {done['backup']}",
                      f"Deleted {done['files']} favorites and {done['folders']} folders. Backup: {done['backup']}"))
     except (FavError, OSError) as error:
-        print(tr("FEHLER", "ERROR") + f": {error}", file=sys.stderr)
+        print(tr("FEHLER", "ERROR") + f": {explain(error, mister.root)}", file=sys.stderr)
         return 1
     return 0
 

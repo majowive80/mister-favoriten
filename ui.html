@@ -23,9 +23,8 @@
     <span class="muted grow" id="status" data-en="Loading …">Lade …</span>
     <select id="theme" title="Farbschema" aria-label="Farbschema" data-en-title="Colour scheme" data-en-label="Colour scheme"></select>
     <span class="views"><button id="viewList" data-en="List">Liste</button> <button id="viewTiles" data-en="Tiles">Kacheln</button></span>
-    <button id="coversBtn" title="Cover auf diesem Gerät speichern oder als ZIP laden" data-en="Covers" data-en-title="Save covers on this device or download them as ZIP">Cover</button>
     <button id="scan" title="ROM-Ordner auf dem MiSTer neu einlesen" data-en="Rescan" data-en-title="Read the ROM folders on the MiSTer again">Neu einlesen</button>
-    <button id="settingsBtn" title="Adresse des MiSTer, Sprache, bevorzugte Region, Cover-Vorrat" data-en="Settings" data-en-title="MiSTer address, language, preferred region, cover download">Einstellungen</button>
+    <button id="settingsBtn" title="Adresse des MiSTer, Sprache, bevorzugte Region, Cover" data-en="Settings" data-en-title="MiSTer address, language, preferred region, covers">Einstellungen</button>
   </div>
 </header>
 <div class="job" id="job" hidden>
@@ -223,7 +222,7 @@ async function api(path, body) {
     method: "POST", headers: {"Content-Type": "application/json", "X-Mister-Fav": "1"}, body: JSON.stringify(body)};
   let response;
   try { response = await fetch(path, options); }
-  catch { throw new Error(t("Der Server läuft nicht mehr. Bitte neu starten.", "The server is not running any more. Please start it again.")); }
+  catch { throw new Error(t("Die App antwortet nicht. Läuft sie noch, und ist dieses Gerät im selben Netzwerk?", "The app does not answer. Is it still running, and is this device on the same network?")); }
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || response.statusText);
   return data;
@@ -361,6 +360,9 @@ async function openSettings() {
     const covers = el("button", {type: "button", textContent: t("Alle Cover vorab laden …", "Download all covers now …")});
     covers.onclick = () => { $("dialog").close(""); setTimeout(offerCovers); };
     content.push(label(t("Cover werden sonst erst beim Ansehen geladen.", "Otherwise covers are loaded when they are first shown.")), covers);
+    const device = el("button", {type: "button", textContent: t("Cover auf diesem Gerät speichern …", "Save covers on this device …")});
+    device.onclick = () => { $("dialog").close(""); setTimeout(deviceCovers); };
+    content.push(label(t("Für Handy oder Tablet, auch als ZIP.", "For your phone or tablet, also as ZIP.")), device);
   }
   while (await ask(first ? t("Einrichten", "Set up") : t("Einstellungen", "Settings"), content, first ? t("Los geht's", "Let's go") : t("Speichern", "Save"))) {
     say(t("Speichere …", "Saving …"), false, true);
@@ -991,7 +993,20 @@ function allEntries(node = tree) {
 }
 
 async function loadFavorites() {
-  tree = await api("/api/favorites");
+  try { tree = await api("/api/favorites"); }
+  catch (error) {
+    if (!tree) {  // statt ewig „Lese Favoriten …“ den Grund zeigen
+      const again = el("button", {type: "button", textContent: t("Nochmal versuchen", "Try again")});
+      again.onclick = () => {
+        say("");
+        $("favorites").replaceChildren(el("div", {className: "empty", textContent: t("Lese Favoriten vom MiSTer …", "Reading favorites from the MiSTer …")}));
+        loadFavorites().catch(e => say(e.message, true));
+      };
+      $("favorites").replaceChildren(el("div", {className: "empty"}, el("p", {textContent: error.message}), again));
+      if ($("favorites").offsetParent) return;  // der Grund steht sichtbar da, keine zweite Meldung
+    }
+    throw error;
+  }
   const present = new Set(allEntries().map(e => e.path));
   for (const path of checked) if (!present.has(path)) checked.delete(path);
   showFavorites();
@@ -1161,7 +1176,7 @@ $("menuBtn").onclick = () => {
   const open = document.querySelector("header").classList.toggle("open");
   $("menuBtn").setAttribute("aria-expanded", open);
 };
-// Ein Tipp auf "Neu einlesen", "Cover" usw. schließt das Menü wieder.
+// Ein Tipp auf "Neu einlesen", "Einstellungen" usw. schließt das Menü wieder.
 $("headTools").addEventListener("click", event => {
   if (event.target.closest("button")) { document.querySelector("header").classList.remove("open"); $("menuBtn").setAttribute("aria-expanded", false); }
 });
@@ -1274,7 +1289,7 @@ async function downloadZip(items, label) {
   link.remove();
 }
 
-$("coversBtn").onclick = async () => {
+async function deviceCovers() {  // aus den Einstellungen
   const sources = coverSources();
   let saved = 0, usage = "";
   try {
@@ -1329,7 +1344,7 @@ $("coversBtn").onclick = async () => {
       (full ? t("\nDer Speicher dieses Browsers ist voll. Mit „Gespeicherte Cover löschen“ Platz schaffen oder Systeme einzeln speichern.", "\nThis browser's storage is full. Free space with “Delete saved covers” or save systems one by one.")
         : cancelled ? t("\nAbgebrochen, du kannst später fortsetzen.", "\nCancelled, you can continue later.") : ""), full);
   } catch (e) { say(e.message, true); }
-};
+}
 
 renderSelection();
 $("viewList").setAttribute("aria-pressed", view === "list");

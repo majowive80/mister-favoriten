@@ -16,7 +16,7 @@ import bestof
 from covers import PNG, Covers
 from genres import GENRES
 from lang import language, of_browser, of_system, set_language, tr
-from mister_fav import REGIONS, REGIONS_EN, Exists, FavError, NeedsEntry, check_mister, normalize_address
+from mister_fav import REGIONS, REGIONS_EN, Exists, FavError, NeedsEntry, check_mister, explain, normalize_address
 
 HERE = Path(__file__).resolve().parent
 
@@ -44,7 +44,7 @@ class App:
             try:
                 _, warnings = self.mister.scan(lambda text: self.scan_state.update(progress=text))
             except Exception as error:  # im Hintergrund-Thread sonst unsichtbar
-                warnings = [str(error)]
+                warnings = [explain(error, self.mister.root)]
             self.scan_state = {"running": False, "progress": "", "warnings": warnings}
 
         threading.Thread(target=work, daemon=True).start()
@@ -101,7 +101,7 @@ class App:
                 work(stop)
             except Exception as error:  # im Hintergrund-Thread sonst unsichtbar
                 traceback.print_exc()
-                self._cover_update(stop, phase="error", note=str(error))
+                self._cover_update(stop, phase="error", note=explain(error, self.mister.root))
 
         threading.Thread(target=run, daemon=True).start()
         return state
@@ -186,7 +186,7 @@ class App:
             except Exists as error:
                 results.append({"rel": item["rel"], "ok": False, "error": str(error), "exists": True})
             except (FavError, OSError) as error:
-                results.append({"rel": item["rel"], "ok": False, "error": str(error)})
+                results.append({"rel": item["rel"], "ok": False, "error": explain(error, self.mister.root)})
         return {"results": results}
 
 
@@ -266,9 +266,9 @@ def make_handler(app, port, extra_hosts=()):
             try:
                 action()
             except (FavError, OSError) as error:
-                self.reply({"error": str(error)}, 400)
+                self.reply({"error": explain(error, app.mister.root)}, 400)
             except (KeyError, ValueError, TypeError):
-                self.reply({"error": tr("Ungültige Anfrage", "Invalid request")}, 400)
+                self.reply({"error": tr("Ungültige Anfrage. Bitte die Seite neu laden.", "Invalid request. Please reload the page.")}, 400)
             except Exception as error:  # sonst bricht die Verbindung ohne Antwort ab
                 traceback.print_exc()
                 self.reply({"error": tr("Interner Fehler: ", "Internal error: ") + str(error)}, 500)

@@ -21,7 +21,7 @@ Handy / PC ──HTTP:5055──▶ NAS: Container "mister-favoriten" ──SMB�
   Neustart des NAS.
 - **Im laufenden Betrieb** muss der MiSTer an sein, sobald du Favoriten ansiehst oder änderst. Suche und Best of
   laufen auch ohne ihn.
-- **Cover auf dem Handy** werden im Browser gespeichert (Menü → Cover). Weil die Adresse `http://` ist, kann der
+- **Cover auf dem Handy** werden im Browser gespeichert (Menü → Einstellungen → Cover auf diesem Gerät speichern). Weil die Adresse `http://` ist, kann der
   Browser keine Offline-App daraus machen: die Seite selbst braucht also eine Verbindung zum NAS, die Bilder
   nicht mehr. Mit HTTPS (siehe ganz unten) ginge mehr.
 
