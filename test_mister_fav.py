@@ -863,6 +863,22 @@ class ExplainTest(unittest.TestCase):
             self.assertRaisesRegex(FavError, "MiSTer ist nicht erreichbar", mister.require_online)
 
 
+class BiosTest(unittest.TestCase):
+    def test_bios_files_are_no_games(self):
+        for rel in ("games/NES/fds/[BIOS] Twin Famicom (Japan).zip",
+                    "games/SNES/Set/Game Genie BIOS.zip",
+                    "games/SNES/Set/Tri-Star Super 8 BIOS (NES-SNES Adapter).zip",
+                    "games/MegaDrive/Set/BIOS/Mega-CD 1 EU (Region Free) l_oliveira.bin",
+                    "games/MegaDrive/Sega CD - All Official BIOS/CDX.md"):
+            self.assertTrue(mister_fav.is_bios(rel), rel)
+
+    def test_games_stay(self):
+        for rel in ("games/SNES/Set/Poi Poi Ninja World + ST BIOS (ST) [h1].sfc",
+                    "games/SNES/Biosphere (Europe).sfc",
+                    "games/SNES/Super Metroid (Europe).sfc"):
+            self.assertFalse(mister_fav.is_bios(rel), rel)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         build_card(Path(sys.argv[1]))

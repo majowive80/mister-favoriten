@@ -37,6 +37,19 @@ SKIP_DIRS = {"#recycle", "@eadir", "palettes"}
 SKIP_FILE = re.compile(r"^(boot\d*\.rom|mister-(boot|demo)\..*|cd_bios\.rom)$", re.I)
 
 
+def is_bios(rel):
+    """BIOS-Dateien sind keine Spiele: Ordner mit „BIOS“ im Namen, die Kennung [BIOS] oder ein Name, der auf BIOS endet.
+    „Spiel + ST BIOS“ ist dagegen ein Spiel."""
+    if "bios" not in rel.lower():  # fast alle Namen, schnell erledigt
+        return False
+    *folders, name = rel.split("/")
+    stem = name.rsplit(".", 1)[0]
+    if "[bios]" in stem.lower() or any(re.search(r"\bbios\b", folder, re.I) for folder in folders):
+        return True
+    plain = re.sub(r"(\s*(\([^()]*\)|\[[^\[\]]*\]))+$", "", stem)
+    return "+" not in plain and bool(re.search(r"\bbios$", plain, re.I))
+
+
 NO_GENRE = "Ohne Genre"  # Auswahl im Spielbrowser fuer alles, was keine Zuordnung hat
 START_FOLDER = ".mister-favoriten"  # hier liegt die kurzlebige .mgl fuer "Starten"
 REMOTE_PORT = 8182
@@ -380,9 +393,12 @@ class Mister:
 
     def load_index(self):
         try:
-            return json.loads(self.index_file.read_text(encoding="utf-8"))
+            index = json.loads(self.index_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {"scanned": None, "games": []}
+        # Beim Lesen gefiltert, damit es auch ohne neues Einlesen wirkt.
+        index["games"] = [game for game in index["games"] if not is_bios(game["rel"])]
+        return index
 
     def extensions(self, system):
         spec = self.systems[system]
