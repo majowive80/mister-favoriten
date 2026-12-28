@@ -479,6 +479,7 @@ html[data-theme=modern-aurora] dialog h2 { background:#ffffff0d; }
 
 /* ---------------------------------------------------------------- Handy
    Am Computer ändert sich nichts: die Werkzeugleiste bleibt Teil der Kopfzeile, Menü und untere Leiste sind unsichtbar. */
+.skin { display:flex; gap:8px; align-items:center; font-size:12px; color:var(--muted); }
 .headtools { display:contents; }
 #menuBtn, #paneNav { display:none; }
 
@@ -495,7 +496,8 @@ html[data-theme=modern-aurora] dialog h2 { background:#ffffff0d; }
   .headtools { display:none; flex:1 1 100%; flex-wrap:wrap; align-items:center; gap:8px; padding-bottom:6px; }
   header.open .headtools { display:flex; }
   #status { flex:1 1 100%; }
-  .headtools select { flex:1 1 140px; }
+  .skin { flex:1 1 100%; }
+  .skin select { flex:1; }
 
   /* Ein Bereich zur Zeit, umgeschaltet über die Leiste unten */
   /* wenig Rahmen und Abstand: die Liste braucht die Breite */

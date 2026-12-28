@@ -14,7 +14,7 @@ folders, and start games on the MiSTer from your PC or phone. It runs on your PC
 - **List or tile view with cover art** (box art from [libretro-thumbnails](https://github.com/libretro-thumbnails))
 - **Start** a game on the MiSTer
 - **Phone-friendly**: touch layout, can be added to the home screen, covers can be stored on the phone
-- **English and German**, eleven colour schemes, one of them animated (Aurora)
+- **English and German**, eleven skins, the default one (Aurora) is animated
 - Careful with your card: deleted favorites are copied to a recycle folder first, and nothing is written outside
   `_@Favorites` except one `.mister-favoriten/start.mgl` for the Start button
 - Python standard library only, no packages to install

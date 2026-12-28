@@ -12,7 +12,8 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>MiSTer-Favoriten</title>
 <link rel="stylesheet" href="/style.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || ""; } catch {}</script>
+<script>document.documentElement.dataset.theme = "modern-aurora";  // Standard-Skin
+try { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? "modern-aurora"; } catch {}</script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -21,7 +22,7 @@
   <button id="menuBtn" aria-expanded="false" aria-controls="headTools" data-en="Menu">Menü</button>
   <div class="headtools" id="headTools">
     <span class="muted grow" id="status" data-en="Loading …">Lade …</span>
-    <select id="theme" title="Farbschema" aria-label="Farbschema" data-en-title="Colour scheme" data-en-label="Colour scheme"></select>
+    <label class="skin"><span>Skins</span> <select id="theme"></select></label>
     <span class="views"><button id="viewList" data-en="List">Liste</button> <button id="viewTiles" data-en="Tiles">Kacheln</button></span>
     <button id="scan" title="ROM-Ordner auf dem MiSTer neu einlesen" data-en="Rescan" data-en-title="Read the ROM folders on the MiSTer again">Neu einlesen</button>
     <button id="settingsBtn" title="Adresse des MiSTer, Sprache, bevorzugte Region, Cover" data-en="Settings" data-en-title="MiSTer address, language, preferred region, covers">Einstellungen</button>
@@ -125,10 +126,13 @@ let lastTarget = "";
 function stored(key) { try { return localStorage.getItem(key) || ""; } catch { return ""; } }
 function store(key, value) { try { localStorage.setItem(key, value); } catch {} }
 const THEMES = [["", "Super Metroid"], ["mario", "Super Mario"], ["neogeo", "Neo Geo"], ["gameboy", "Game Boy"],
-  ["nes", "NES"], ["megadrive", "Mega Drive"], ["neon", "Neon"], ["modern-aurora", "Aurora"],
+  ["nes", "NES"], ["megadrive", "Mega Drive"], ["neon", "Neon"], ["modern-aurora", t("Aurora (Standard)", "Aurora (default)")],
   ["modern-dunkel", t("Modern Dunkel", "Modern Dark")], ["modern-hell", t("Modern Hell", "Modern Light")], ["modern-glas", t("Modern Glas", "Modern Glass")]];
+THEMES.sort((a, b) => a[1].localeCompare(b[1]));
 $("theme").replaceChildren(...THEMES.map(([id, name]) => new Option(name, id)));
-$("theme").value = THEMES.some(([id]) => id === stored("theme")) ? stored("theme") : "";
+// Den Skin hat der Kopf der Seite schon gesetzt; ein unbekannter gespeicherter Wert fällt auf den Standard zurück.
+if (!THEMES.some(([id]) => id === document.documentElement.dataset.theme)) document.documentElement.dataset.theme = "modern-aurora";
+$("theme").value = document.documentElement.dataset.theme;
 $("theme").onchange = () => { store("theme", $("theme").value); document.documentElement.dataset.theme = $("theme").value; };
 
 // ---------------------------------------------------------------- Skin „Aurora“: Bewegung

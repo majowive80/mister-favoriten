@@ -14,7 +14,7 @@ Ordner sortieren, Spiele vom PC oder Handy am MiSTer starten. Die App läuft auf
 - **Liste oder Kacheln mit Covern**
 - **Starten** am MiSTer
 - **Handytauglich**, Cover lassen sich auf dem Handy speichern
-- **Deutsch und Englisch**, elf Farbschemata, davon eines animiert (Aurora)
+- **Deutsch und Englisch**, elf Skins, der Standard (Aurora) ist animiert
 - Nur Python-Standardbibliothek
 
 | Best of | Am Handy |
